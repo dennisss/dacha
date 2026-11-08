@@ -16,6 +16,7 @@ use file::{LocalFileOpenOptions, LocalPath, LocalPathBuf, project_path};
 use storage::devices::*;
 use storage::partition::mbr;
 use sys::{MountFlags, UmountFlags};
+use executor::channel::spsc;
 
 use crate::*;
 
@@ -123,6 +124,38 @@ async fn find_usb_mass_storage_gadget() -> Result<LocalPathBuf> {
     }
 
     Err(err_msg("No block device attached to the USB device"))
+}
+
+async fn image_reader_thread(
+    mut image_file: Box<dyn Readable>,
+    image_size: usize,
+    block_size: usize,
+    mut sender: spsc::Sender<(AlignedVec<u8>, usize)>
+) -> Result<()> {
+    let mut offset = 0;
+
+    while offset < image_size {
+        let n = core::cmp::min(BUFFER_SIZE, image_size - offset);
+        let mut buffer = AlignedVec::<u8>::new(BUFFER_SIZE, block_size);
+
+        image_file.read_exact(&mut buffer[..n]).await?;
+
+        offset += n;
+
+        sender.send((buffer, n)).await?;
+    }
+
+    // Verify that we did indeed fit the end of the file reader (for compressed
+    // archives this will also verify the checksums).
+    {
+        let mut buf = [0u8; 1];
+        let n = image_file.read(&mut buf[..]).await?;
+        if n != 0 {
+            return Err(err_msg("Extra unwritten data at the end of the image file"));
+        }
+    }
+
+    Ok(())
 }
 
 pub async fn run_write_command(cmd: WriteCommand) -> Result<()> {
@@ -238,7 +271,6 @@ pub async fn run_write_command_ext(cmd: WriteCommand, ext: WriteExtraArgs) -> Re
     println!("Starting write...");
 
     let block_size = disk_entry.logical_block_size;
-    let mut buffer = AlignedVec::<u8>::new(BUFFER_SIZE, block_size);
 
     let mut offset = 0;
 
@@ -248,11 +280,13 @@ pub async fn run_write_command_ext(cmd: WriteCommand, ext: WriteExtraArgs) -> Re
 
     let mut hasher = SHA256Hasher::default();
 
-    // TODO: Pipeline the reading and writing.
-    while offset < image_size {
-        let n = core::cmp::min(BUFFER_SIZE, image_size - offset);
-        image_file.read_exact(&mut buffer[..n]).await?;
+    let (chunk_sender, mut chunk_receiver) = executor::channel::spsc::bounded(8);
 
+    let image_reader_task = executor::spawn(image_reader_thread(
+        image_file, image_size, block_size, chunk_sender
+    ));
+
+    while let Ok((mut buffer, n)) = chunk_receiver.recv().await {
         hasher.update(&buffer[..n]);
 
         // Pad with zeros.
@@ -267,15 +301,7 @@ pub async fn run_write_command_ext(cmd: WriteCommand, ext: WriteExtraArgs) -> Re
         progress.update(offset);
     }
 
-    // Verify that we did indeed fit the end of the file reader (for compressed
-    // archives this will also verify the checksums).
-    {
-        let mut buf = [0u8; 1];
-        let n = image_file.read(&mut buf[..]).await?;
-        if n != 0 {
-            return Err(err_msg("Extra unwritten data at the end of the image file"));
-        }
-    }
+    image_reader_task.join().await?;
 
     disk_file.sync_all().await?;
 

@@ -74,7 +74,11 @@ For development, pass `-AssetsOnly` to the above script to only build the UI cod
 
 All the core code for the host software is located in [//pkg/vision/mocap/manager](/pkg/vision/mocap/manager).
 
+- The top level logic and RPC service for the manager is contained in the [MocapManager](/pkg/vision/mocap/manager/src/inst.rs) struct.
+    - Effectively the manager is just a single gRPC service which combines the results of many cameras connected to it via gRPC connections to the cameras.
+    - See the [Manager](/pkg/vision/mocap/proto/manager.proto) protobuf service for the service definition.
 - As described in [this page](./networking.md), the software connects to the cameras via link local connections + mDNS
+    - The core network discovery logic is in the [CameraResolver](/pkg/vision/mocap/manager/src/networking.rs).
 - The manager calls the `ReadBlobs` RPC on all cameras and waits for all cameras to return results at the same timestamps.
 - Then the [BlobMatcher](/pkg/vision/mocap/manager/src/matching.rs) does epipolar matching and triangulation to convert 2D points to 3D
     - This also includes the alpha-beta filter for velocity based tracking of old points.

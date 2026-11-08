@@ -53,6 +53,8 @@ You can also read these two pages for additional references on the image setup:
 
 ## [Building Image](#building-image)
 
+NOTE: If you just want to update a small bit of the code on a camera, you can skip rebuilding an entire image and follow this [section](#partial-updates).
+
 Either you can fetch the latest prebuilt version of the image by running the following command:
 
 ```bash
@@ -151,7 +153,7 @@ TODOs:
 
 ### Partial Updates
 
-If you wnat to update just one component of the camera, you can run the following commands:
+If you want to update just one component of the camera, you can run the following commands:
 
 ```bash
 cargo run --bin mocap_deb -- build [component-name]
@@ -165,6 +167,7 @@ where `component-name` can be one of:
 - `supervisor` for the camera supervisor service
 - `ar0234` for the linux kernel sensor driver (requires restart to take effect)
 - `kernel` for the linux kernel (requires restart to take effect)
+- `mcu` for the MCU (pps_divider) firmware.
 
 ### config.txt / EEPROM Updates
 

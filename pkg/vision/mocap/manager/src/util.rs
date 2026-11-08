@@ -33,3 +33,38 @@ impl<T: Clone> TupleVec<T> {
         (i * self.num) - (i * (i + 1) / 2) + j - i - 1
     }    
 }
+
+
+// TODO: Move to a shared crate.
+#[macro_export]
+macro_rules! log_every_sec {
+    ($($arg:tt)*) => {{
+        use std::time::Instant;
+        use std::sync::{Mutex, LazyLock};
+
+        static LAST_LOG_TIME: LazyLock<Mutex<Option<Instant>>> = LazyLock::new(|| Mutex::default());
+
+        let now = Instant::now();
+
+        let mut state = LAST_LOG_TIME.lock().unwrap();
+
+        let should_log = {
+            if let Some(last_time) = *state {
+                now > last_time && now - last_time >= Duration::from_secs(1)
+            } else {
+                true
+            }
+        };
+
+        if should_log {
+            *state = Some(now);
+        }
+
+        drop(state);
+
+        if should_log {
+            eprintln!($($arg)*);
+        }
+
+    }};
+}

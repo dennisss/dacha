@@ -40,46 +40,27 @@ use crate::skeleton::{SkeletonTracker, standard_skeleton};
 use crate::networking::*;
 use crate::aux_rpc_server::*;
 use crate::side_channel::*;
-
-const CONFIG_PATCH_FILE: &'static str = "config.pb";
-
-// TODO: Move to a shared crate.
-macro_rules! log_every_sec {
-    ($($arg:tt)*) => {{
-        use std::time::Instant;
-        use std::sync::{Mutex, LazyLock};
-
-        static LAST_LOG_TIME: LazyLock<Mutex<Option<Instant>>> = LazyLock::new(|| Mutex::default());
-
-        let now = Instant::now();
-
-        let mut state = LAST_LOG_TIME.lock().unwrap();
-
-        let should_log = {
-            if let Some(last_time) = *state {
-                now > last_time && now - last_time >= Duration::from_secs(1)
-            } else {
-                true
-            }
-        };
-
-        if should_log {
-            *state = Some(now);
-        }
-
-        drop(state);
-
-        if should_log {
-            eprintln!($($arg)*);
-        }
-
-    }};
-}
+use crate::log_every_sec;
 
 // TODO: Need camera list sorting everywhere (mainly in status output protos)
 
 // TODO: Auto-exposure for things like checkerboard calibration.
 
+
+const CONFIG_PATCH_FILE: &'static str = "config.pb";
+
+
+/// Handles all the configuration and aggregation of data from many mocap cameras.
+///
+/// Users will interact with this via the 'mocap.Manager' RPC service.
+///
+/// Internally this is structured as a bunch of background threads that do all the real work:
+/// - service_resolver_thread : This will continously check if new cameras come online and spawn
+///       camera threads for them.
+/// - camera_thread : There are one of these per camera to perform health checking, configuration,
+///       and pulling of data from each camera.
+/// - frame_merger_thread : This waits for data to arrive from all cameras for a single timestamp.
+/// - matching_task : This takes the aggregated 2d data and does the 2d->3d triangulation, etc.
 pub struct MocapManager {
     resources: ServiceResourceGroup,
     inner: MocapManagerInner,

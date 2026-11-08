@@ -10,9 +10,15 @@ Depending on what computer you have, you will likely be able to support differen
 
 **(Best)** If you have a desktop computer, use a PCIe to ethernet card:
 
-- 1Gbps: https://www.amazon.com/TP-Link-1000Mbps-Gigabit-Ethernet-supported/dp/B003CFATNI
+These come in either cards that support PTP (timestamping) and ones that don't. If you care a lot about syncronizing time to other things connected to your computer, get one with PTP support. Else, it is ok to ignore PTP support. It tends to be cheaper to find old enterprise cards used on places like eBay just Google whether or not the chip supports PTP.
+
+- 1Gbps
+    - Intel I210 cards are best due to PTP support : https://www.amazon.com/StarTech-com-Gigabit-Ethernet-Network-ST1000SPEXI/dp/B011NLXDOY
+    - Generic cheap option (unknown PTP support): https://www.amazon.com/TP-Link-1000Mbps-Gigabit-Ethernet-supported/dp/B003CFATNI
 - 10Gbps: https://www.amazon.com/TP-Link-TX401-Ethernet-Supports-Including/dp/B08D71PVXG
-- 10Gbps (SFP+) : https://www.amazon.com/10Gtek-E10G42BTDA-Ethernet-Converged-X520-DA2/dp/B01DCZCA3O
+- 10Gbps (SFP+) :
+    - Intel X710-DA2 or ConnectX-4 cards are best due to PTP support: e.g. https://www.amazon.com/10Gtek-E10G42BTDA-Ethernet-Converged-X520-DA2/dp/B01DCZCA3O
+    - Generic cheap option (no PTP support): https://www.amazon.com/10Gtek-E10G42BTDA-Ethernet-Converged-X520-DA2/dp/B01DCZCA3O
     - If you have a network switch with an SFP port, just get a 'direct attach copper' SFP+ cable to go between them.
 
 **(Great)**: If you have USB4 or Thunderbolt (e.g. macOS), get an ethernet adapter that supports one of these.

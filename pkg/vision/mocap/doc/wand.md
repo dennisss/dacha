@@ -56,9 +56,13 @@ The process of building this is as follows:
 - Tighten the right angle brackets while keeping the extrusions flat.
 - Flip over the wand (we will only insert hardware into the side that was on the flat surface)
 - Place the 3d printed holes plate over the extrusion
+- Using the 3d printed plate as a guide, insert the T-nuts into the aluminum extrusions at positions below the labeled holes.
+    - You will likely need to slide the 3d printed plate off center to see if the T-nuts line up with the holes. 
+- Move the 3d printed plate so that its holes are directly above the holes in the T-nuts
 - Insert into the labeled holes either:
-    - T-nut + wand standoff
-    - or T-nut + screw
+    - Wand standoff
+        - This should screw all the way down such that the aluminum extrusion, plastic plate, and plastic wand standoff are all flush with each other and the standoff can't move or twist
+    - Screw
 - Do this from one side of the wand to the other (tightening screws as you go and ensuring the 3d printed guide stays flat on the extrusion)
 - Screw on the markers
 - Flip over the wand and verify that all the markers are at the same level
