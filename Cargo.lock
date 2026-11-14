@@ -3325,6 +3325,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "net_packets"
+version = "0.1.0"
+dependencies = [
+ "common",
+]
+
+[[package]]
 name = "net_router"
 version = "0.1.0"
 dependencies = [

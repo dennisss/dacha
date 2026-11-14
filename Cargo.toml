@@ -12,6 +12,7 @@ members = [
 	"pkg/net/router",
 	"pkg/net/ptp",
 	"pkg/net/ptp/core",
+	"pkg/net/packets",
 	"pkg/reflection",
 	"pkg/asn",
 	"pkg/asn/compiler",
