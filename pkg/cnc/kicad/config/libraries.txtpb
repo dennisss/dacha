@@ -257,5 +257,62 @@ libraries: [
     },
     {
         path: "third_party/ultralibrarian/AG9905-LPB"
+    },
+    {
+        path: "third_party/ultralibrarian/TPS3840PL30DBVRQ1"
+    },
+    {
+        path: "third_party/ultralibrarian/TPS3808G01DBVR"
+    },
+    {
+        path: "third_party/diodes/PI6CB33402ZHIEX"
+    },
+    {
+        path: "third_party/snapmagic/DP83867CSRGZR"
+    },
+    {
+        path: "third_party/stm/vb5943"
+    },
+    {
+        path: "third_party/com_express_7"
+    },
+    {
+        path: "third_party/8devices"
+    },
+    {
+        path: "third_party/snapmagic/SN74LVC2G17DBVR"
+    },
+    {
+        path: "third_party/snapmagic/BU2032_1_HD_G"
+    },
+    {
+        path: "third_party/ultralibrarian/DS250DF230ZLST"
+    },
+    {
+        path: "third_party/ultralibrarian/TPS23881ARTQR"
+    },
+    {
+        path: "third_party/snapmagic/CSD19537Q3"
+    },
+    {
+        path: "third_party/ultralibrarian/ADM3260ARSZ"
+    },
+    {
+        path: "third_party/ultralibrarian/LM5148RGYR"
+    },
+    {
+        path: "third_party/ultralibrarian/430450412"
+    },
+    {
+        path: "third_party/snapmagic/SER2915H_153KL"
+    },
+    {
+        path: "third_party/ultralibrarian/732513152"
+    },
+    {
+        path: "third_party/snapmagic/1074"
+    },
+    {
+        path: "third_party/snapmagic/BS_5"
     }
 ]

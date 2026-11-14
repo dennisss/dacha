@@ -3170,6 +3170,11 @@ files: [
         sha256_sum: "bb6e8ac2db28dbd37b0ae39bffac3eb9fe6c74ea6d31732707e6ff05f4fbdf16"
     },
     {
+        path: "third_party/diodes/PI6CB33402ZHIEX/PI6CB33402ZHIEX.stp"
+        size: 563252
+        sha256_sum: "2a00365d318f084a40c0567576aa3a983401aeb4d0a36152d612451c4adba7bf"
+    },
+    {
         path: "third_party/noctua/Noctua_PWM_specifications_white_paper.pdf"
         size: 699708
         sha256_sum: "a0817e99540ba4e9319381902ba16443847a08474b0fc5306b1543675abf34a7"
@@ -3250,6 +3255,11 @@ files: [
         sha256_sum: "224f223d09b50b6652c473e598ca272e1be7012b19c1e430f1523517d961647c"
     },
     {
+        path: "third_party/snapmagic/1074/1074.step"
+        size: 895276
+        sha256_sum: "2b2c94b32a2b184efa93015c148e85e7f542694fab668e22f168c754ec842e50"
+    },
+    {
         path: "third_party/snapmagic/2199230_3/2199230-3.step"
         size: 2012939
         sha256_sum: "d72b2b22efef2327f8de532306d18c3f63b29f866629b7479f470b7748b2f169"
@@ -3285,9 +3295,29 @@ files: [
         sha256_sum: "3f6ed2fc147e3532afe39ebe6a1d24fd1215aa038881c8ca88fe9d4ddc76ee01"
     },
     {
+        path: "third_party/snapmagic/BS_5/BS-5.step"
+        size: 461414
+        sha256_sum: "830a5a87fc26e6efa556a95591bb109ce30823d83b882e06cc950340fc79890f"
+    },
+    {
+        path: "third_party/snapmagic/BU2032_1_HD_G/BU2032-1-HD-G.step"
+        size: 516309
+        sha256_sum: "a4bce73550110e73c8baaa73df2eaa20366fb459d0f82d6692eefd972c2cec73"
+    },
+    {
+        path: "third_party/snapmagic/CSD19537Q3/CSD19537Q3.step"
+        size: 320212
+        sha256_sum: "926a4e226c79172c71b94b65cfbede3d40b3d5681154744683527bdc5bd37e06"
+    },
+    {
         path: "third_party/snapmagic/DLM11SN900HZ2L/DLM11SN900HZ2L.step"
         size: 98955
         sha256_sum: "653d96434835a51a3570cdcf446d6329f35a329fbd6862eaabff73b768246c09"
+    },
+    {
+        path: "third_party/snapmagic/DP83867CSRGZR/DP83867CSRGZR.step"
+        size: 1183075
+        sha256_sum: "6f8cd4d5638d065f326f22036b9600f40216b8360c2fa835a39135604e898f74"
     },
     {
         path: "third_party/snapmagic/DRV5032FBDBZR/DRV5032FBDBZR.step"
@@ -3355,6 +3385,11 @@ files: [
         sha256_sum: "765b2030e15afb77ced250e71d2c97e04e9fd2e738d3c670e142f6ce66a23f28"
     },
     {
+        path: "third_party/snapmagic/SER2915H_153KL/SER2915H-153KL.step"
+        size: 391210
+        sha256_sum: "9573ac40ed5de3de6f6e2d16ed36266ddc1febc8c4351c30944a156a7e84d730"
+    },
+    {
         path: "third_party/snapmagic/SFH_4715AS_A01/SFH_4715AS_A01.step"
         size: 465665
         sha256_sum: "1ed77e083a9f0bd2be1659529a48e6699fd716c7f392f851a4a9da44453e7fa4"
@@ -3373,6 +3408,11 @@ files: [
         path: "third_party/snapmagic/SM3ZS067U310AER1200/SM3ZS067U310AER1200.step"
         size: 4943548
         sha256_sum: "15470b1c46ee43456c29511718b7326cd36ac19a53034c68fb7febeb9e7d1fe1"
+    },
+    {
+        path: "third_party/snapmagic/SN74LVC2G17DBVR/SN74LVC2G17DBVR.step"
+        size: 306503
+        sha256_sum: "e86e576c72f65c530cc8f5f5af6d208fdcbe4cd8c1bc4206463469f6951181aa"
     },
     {
         path: "third_party/snapmagic/TPS22922YZPR/TPS22922YZPR.step"
@@ -3405,9 +3445,19 @@ files: [
         sha256_sum: "25d2309b12cbe98654190ba0ba2668881565697a0b99b177f13b8e0a7dfeaa98"
     },
     {
+        path: "third_party/ultralibrarian/430450412/430450412.stp"
+        size: 313719
+        sha256_sum: "a3acb59e61452f17fe1f8eceb906ce71202530a64ad812618a49a21af1334c23"
+    },
+    {
         path: "third_party/ultralibrarian/475710001/475710001.stp"
         size: 1023564
         sha256_sum: "e9c19c831326878f5c0965cbaf1a1341b769cd9129e96767b738b22e4571cacf"
+    },
+    {
+        path: "third_party/ultralibrarian/ADM3260ARSZ/RS_20_ADI.step"
+        size: 349704
+        sha256_sum: "20e2d8eb84c49a08a90b43265d029f65bedf01056aa6f3283d0f8905643fb92c"
     },
     {
         path: "third_party/ultralibrarian/ADXL362BCCZ_RL/ADXL362BCCZ-RL.step"
@@ -3415,9 +3465,19 @@ files: [
         sha256_sum: "e6bb6d97267e28f49d549d31537d818e190d7533470ccb0e7b30012a9434daed"
     },
     {
+        path: "third_party/ultralibrarian/DS250DF230ZLST/ZLS0036A.stp"
+        size: 113799
+        sha256_sum: "f817bd72025a8bac21a762d4bcf7bf732f1650ac02fb17c9a6a6420f48f53d09"
+    },
+    {
         path: "third_party/ultralibrarian/ISO7720FDR/D0008B.stp"
         size: 289418
         sha256_sum: "c9b9c630632f59a6c7f69f0038d4036f099905be9edfe2a0cc75b18c148e6a19"
+    },
+    {
+        path: "third_party/ultralibrarian/LM5148RGYR/RGY0024F.stp"
+        size: 615937
+        sha256_sum: "29e56c2591fe2105876e4c373f93fa099a9213f26f78d8871d0f60a25e73f4f0"
     },
     {
         path: "third_party/ultralibrarian/LM65645RZTR/RZT0020A.stp"
@@ -3453,6 +3513,11 @@ files: [
         path: "third_party/ultralibrarian/TLV75512PDYDR/DYD0005A.stp"
         size: 149856
         sha256_sum: "34e27dca2af4518634a1e6e899fbb6ac07fe42387a5cae845f1d261d8d0d7538"
+    },
+    {
+        path: "third_party/ultralibrarian/TPS3808G01DBVR/DBV0006A.stp"
+        size: 122634
+        sha256_sum: "af293fd7b80c034c3d5d82691b1cf848edbb4728162c2b319a70a4d62ffc0431"
     },
     {
         path: "third_party/ultralibrarian/TPS922054DMTR/DMT0014D.stp"
