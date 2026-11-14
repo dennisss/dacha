@@ -159,9 +159,13 @@ async fn main() -> Result<()> {
 
     let mut placements_xml = String::new();
 
+    let mut already_printed_missing = HashSet::new();
+
     // TODO: Make sure that parts are using "BVS_Default"
 
-    for component in components {
+    let mut num_placed = 0;
+
+    for component in components.iter().cloned() {
 
         let mut selected_part = None;
         for part in config.parts() {
@@ -177,6 +181,11 @@ async fn main() -> Result<()> {
         let part = match selected_part {
             Some(v) => v,
             None => {
+                if !already_printed_missing.insert(
+                    format!("{}:{}", component.value, component.package)) {
+                    continue;
+                }
+
                 println!("# Missing component: {:?}", component);
                 println!(
 r#"
@@ -224,6 +233,8 @@ r#"
                 component.rotation
             }
         };
+
+        num_placed += 1;
 
         placements_xml.push_str(&format!(
             r#"
@@ -316,6 +327,8 @@ r#"
             "#
         )
     ).await?;
+
+    println!("Generated placements for {} of {} components", num_placed, components.len());
 
     Ok(())
 }

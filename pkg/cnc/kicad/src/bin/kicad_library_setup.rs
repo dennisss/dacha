@@ -29,7 +29,7 @@ async fn check_kicad_version() -> Result<()> {
     let version = String::from_utf8(output.stdout)?;
     let v = version.trim();
 
-    if !v.starts_with("9.0.") {
+    if !v.starts_with("10.0.") {
         return Err(format_err!("Unsupported kicad version: {}", v))
     }
 
@@ -44,9 +44,9 @@ async fn main() -> Result<()> {
 
     let home = LocalPath::new(&std::env::var("HOME")?).to_owned();
 
-    let config_path = home.join(".config/kicad/9.0/kicad_common.json");
-    let sym_table_path = home.join(".config/kicad/9.0/sym-lib-table");
-    let fp_table_path = home.join(".config/kicad/9.0/fp-lib-table");
+    let config_path = home.join(".config/kicad/10.0/kicad_common.json");
+    let sym_table_path = home.join(".config/kicad/10.0/sym-lib-table");
+    let fp_table_path = home.join(".config/kicad/10.0/fp-lib-table");
 
     {
         let config_data = file::read_to_string(&config_path).await?;
