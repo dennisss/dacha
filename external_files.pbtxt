@@ -2090,6 +2090,21 @@ files: [
         sha256_sum: "1cc29b1e66cabfae5d4455997f750184e64c04beb2f6db313c85848f63ee71a2"
     },
     {
+        path: "pkg/net/router/boards/buck/r1/plot.zip"
+        size: 79544
+        sha256_sum: "47336d973517edf3a283ed11b75ab3810009af3884bb3de2fbc5fb17c45fd878"
+    },
+    {
+        path: "pkg/net/router/boards/diplexer/latest/plot.zip"
+        size: 16471
+        sha256_sum: "b4a8d57e5462aec8a69cde8fcb2de22d686ed601516ccaf6cd5eee168b3aef6c"
+    },
+    {
+        path: "pkg/net/router/boards/fan_backplane/r1/plot.zip"
+        size: 18911
+        sha256_sum: "a963e611a24f6d180bf5d659c14a6bc9a35d8b9fbcb0a88ef8f1b1e4971383af"
+    },
+    {
         path: "pkg/net/router/boards/m2_gps/r1/plot.zip"
         size: 48470
         sha256_sum: "d7efdd74bd5c79af18577edf5be50b57988de72ba6279c288859d3377cc1e491"
@@ -2098,6 +2113,11 @@ files: [
         path: "pkg/net/router/boards/m2_radio/r1/plot.zip"
         size: 59302
         sha256_sum: "fbfa8b91fd58563dadd81ea3f454632e8891e3b0e3b503d21f13f1f71ad03861"
+    },
+    {
+        path: "pkg/net/router/boards/poe_hat/r1/plot.zip"
+        size: 95219
+        sha256_sum: "1157fe5b43eea145ece5a5f91e4c4eed701028873081250f0983b7720dc52935"
     },
     {
         path: "pkg/peripherals/boards/tc2030_adapter/board/plot/board-B_Cu.gbl"
