@@ -2095,6 +2095,11 @@ files: [
         sha256_sum: "47336d973517edf3a283ed11b75ab3810009af3884bb3de2fbc5fb17c45fd878"
     },
     {
+        path: "pkg/net/router/boards/com7_minimal/latest/plot.zip"
+        size: 87193
+        sha256_sum: "9388a25210a543b588962c170340095fd2b6447cf55231faf5467a2533f9db61"
+    },
+    {
         path: "pkg/net/router/boards/diplexer/latest/plot.zip"
         size: 16471
         sha256_sum: "b4a8d57e5462aec8a69cde8fcb2de22d686ed601516ccaf6cd5eee168b3aef6c"
@@ -2118,6 +2123,66 @@ files: [
         path: "pkg/net/router/boards/poe_hat/r1/plot.zip"
         size: 95219
         sha256_sum: "1157fe5b43eea145ece5a5f91e4c4eed701028873081250f0983b7720dc52935"
+    },
+    {
+        path: "pkg/net/router/parts/antenna-box.stl"
+        size: 736284
+        sha256_sum: "bb76265318ff245d398519aa1f68e26852c9fdb108093c014ea6630142502eae"
+    },
+    {
+        path: "pkg/net/router/parts/case-body-support-standoff.stl"
+        size: 28884
+        sha256_sum: "a4078582fd2998dc7aac18d2f3dce10d85961e4970e18875d8dd7d2e8d21a7cb"
+    },
+    {
+        path: "pkg/net/router/parts/case-body.stl"
+        size: 2643684
+        sha256_sum: "9adc9add967c44f65a843ae5f8418ba3217fc0398a4d98ece58ccf2364a77951"
+    },
+    {
+        path: "pkg/net/router/parts/case-cover.stl"
+        size: 390184
+        sha256_sum: "7247f8a94f9483ec48f34df7858ab7617d34ae25ba01cbe04e60587d49102604"
+    },
+    {
+        path: "pkg/net/router/parts/lx2-heatsink-clearance.step"
+        size: 8904
+        sha256_sum: "838348f6e253d5d0b0a0d82f2cd5962b82ebf0d141170f465eeb3ab82fa86ea3"
+    },
+    {
+        path: "pkg/net/router/parts/lx2-heatsink-clearance.stl"
+        size: 684
+        sha256_sum: "0b96f8d5ef5b2531cb43eb44a630bfc90164ec723d93b269d83ba11e4ac9fec5"
+    },
+    {
+        path: "pkg/net/router/parts/lx2-heatsink-m25-0.6mm-spacer.stl"
+        size: 57684
+        sha256_sum: "df71d76b338e36cffc7877b26d6536eed05f8cf61ecf799dad0cafe7dcd847d1"
+    },
+    {
+        path: "pkg/net/router/parts/lx2-heatsink-m25-2.8mm-spacer.stl"
+        size: 57684
+        sha256_sum: "b1c9f730f87801ba2fd7f724e076ac0a185a308c2190f1372a199c5a9b59dde0"
+    },
+    {
+        path: "pkg/net/router/parts/lx2-heatsink.step"
+        size: 193919
+        sha256_sum: "a21a2a7a4b779b8e5df36a3fea73989233ee9c5062bf176562fb0ca2fc59c2b3"
+    },
+    {
+        path: "pkg/net/router/parts/lx2-heatsink.stl"
+        size: 158084
+        sha256_sum: "6c7809b7fe2cac7eaa1c5f18a650e4b71f92eb59fc4dba2b5683cbaadd131c23"
+    },
+    {
+        path: "pkg/net/router/parts/m2-1.5mm-standoff.stl"
+        size: 115284
+        sha256_sum: "238c2d53bebaa32f0f616619eed80cbd9171a7c932af62dcc1bf38c8f3ec7b69"
+    },
+    {
+        path: "pkg/net/router/parts/m3-14mm-standoff.stl"
+        size: 115284
+        sha256_sum: "6fa229b07862a3bf749c52621ac73ad0291ba5eebbd9529e3657cfb0e6d263cc"
     },
     {
         path: "pkg/peripherals/boards/tc2030_adapter/board/plot/board-B_Cu.gbl"

@@ -1,0 +1,2158 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "45b91d4f-ea5e-4cb6-be6f-b8daa6b9ed7a")
+	(paper "A4")
+	(lib_symbols
+		(symbol "Device:R_Small"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0.254)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "R"
+				(at 0.762 0.508 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "R_Small"
+				(at 0.762 -1.016 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Resistor, small symbol"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "R resistor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "R_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "R_Small_0_1"
+				(rectangle
+					(start -0.762 1.778)
+					(end 0.762 -1.778)
+					(stroke
+						(width 0.2032)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "R_Small_1_1"
+				(pin passive line
+					(at 0 2.54 270)
+					(length 0.762)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -2.54 90)
+					(length 0.762)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+	)
+	(wire
+		(pts
+			(xy 204.47 49.53) (xy 204.47 74.93)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "019c514c-2076-41e0-845f-2ea26ea03461")
+	)
+	(wire
+		(pts
+			(xy 173.99 80.01) (xy 173.99 92.71)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "01c8c222-6e88-4989-971c-be98a88aeb4e")
+	)
+	(wire
+		(pts
+			(xy 142.24 38.1) (xy 163.83 38.1)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "05fa1d13-5a58-415c-8b52-d7e7d3820700")
+	)
+	(wire
+		(pts
+			(xy 204.47 119.38) (xy 142.24 119.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0d8ea3f4-ed46-47c2-b1db-f179994e5bf8")
+	)
+	(wire
+		(pts
+			(xy 153.67 40.64) (xy 153.67 74.93)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1b88fdf7-bed0-4643-b53b-cb74ab687980")
+	)
+	(wire
+		(pts
+			(xy 163.83 80.01) (xy 163.83 100.33)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1b9a25b8-5a65-4482-8b99-28064f508674")
+	)
+	(wire
+		(pts
+			(xy 184.15 95.25) (xy 142.24 95.25)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "24ae4339-d133-4bb1-95e5-637d3dc8d0c7")
+	)
+	(wire
+		(pts
+			(xy 184.15 80.01) (xy 184.15 95.25)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2fc53315-f05c-4f04-b4ae-d29db7b3d912")
+	)
+	(wire
+		(pts
+			(xy 173.99 92.71) (xy 142.24 92.71)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3ff2d8c4-52a1-4e40-9021-b489a045e14f")
+	)
+	(wire
+		(pts
+			(xy 142.24 33.02) (xy 184.15 33.02)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4fc5ceb8-693c-400e-8334-e1ef38b324db")
+	)
+	(wire
+		(pts
+			(xy 153.67 97.79) (xy 142.24 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "51c2715c-573f-4c94-89a9-2772226292dc")
+	)
+	(wire
+		(pts
+			(xy 142.24 35.56) (xy 173.99 35.56)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "621ad6ca-99d3-4644-9d54-6863df9a2227")
+	)
+	(wire
+		(pts
+			(xy 195.58 52.07) (xy 195.58 74.93)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "62ab355b-08ad-42af-af4a-15638947a1c2")
+	)
+	(wire
+		(pts
+			(xy 184.15 33.02) (xy 184.15 74.93)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6dac6bbc-9f83-49d1-8587-3a546b069dae")
+	)
+	(wire
+		(pts
+			(xy 163.83 100.33) (xy 142.24 100.33)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6e39bb53-803a-458b-8266-e82cd38fae6b")
+	)
+	(wire
+		(pts
+			(xy 204.47 80.01) (xy 204.47 119.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "941ef335-851f-4091-b250-1c5f78ef256b")
+	)
+	(wire
+		(pts
+			(xy 195.58 80.01) (xy 195.58 121.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "96edb6f9-d81a-48b4-ad2c-797028f2d519")
+	)
+	(wire
+		(pts
+			(xy 142.24 49.53) (xy 204.47 49.53)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9ca3ba8d-a7cf-45e9-9ce2-4b44fc33c46b")
+	)
+	(wire
+		(pts
+			(xy 163.83 38.1) (xy 163.83 74.93)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "bfd10ef0-b478-43e2-ae86-09fe9f10b50a")
+	)
+	(wire
+		(pts
+			(xy 173.99 35.56) (xy 173.99 74.93)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c2ca98c6-4788-4280-8933-baf5776a0e6c")
+	)
+	(wire
+		(pts
+			(xy 153.67 80.01) (xy 153.67 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "df4ead8b-b357-4f99-b62a-90620d0b1dd6")
+	)
+	(wire
+		(pts
+			(xy 195.58 121.92) (xy 142.24 121.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e4b5c8ae-64fe-447a-be02-9b1eca3e5c70")
+	)
+	(wire
+		(pts
+			(xy 142.24 52.07) (xy 195.58 52.07)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e613a8f3-5f91-4134-8173-6968b7a4555b")
+	)
+	(wire
+		(pts
+			(xy 142.24 40.64) (xy 153.67 40.64)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "edea9dc4-9165-4d82-8728-68ae68ddd7f6")
+	)
+	(global_label "PCIE_DEV2_TX0_P"
+		(shape input)
+		(at 144.78 160.02 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "0231df77-573c-4a38-938e-2bd3d042cfed")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 125.2245 160.02 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV2_TX0_N"
+		(shape input)
+		(at 144.78 162.56 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "05a8bddb-c4dc-49e7-948d-e4441fcf71d3")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 125.164 162.56 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV0_TX1_P"
+		(shape input)
+		(at 95.25 38.1 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "105c92c9-0f6c-4f6f-9393-d412a6778269")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 75.6945 38.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV1_RX1_N"
+		(shape input)
+		(at 96.52 109.22 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "191936e4-19df-4703-90f5-b158ce95bf0b")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 76.6016 109.22 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV2_REFCLK_N"
+		(shape input)
+		(at 144.78 177.8 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "1c187114-a977-457d-a2c5-60120844e8ef")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 121.4749 177.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV2_RX0_P"
+		(shape input)
+		(at 144.78 165.1 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "1eeb1673-7be4-478a-a3b4-814d978e10bf")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 124.9221 165.1 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV0_TX0_P"
+		(shape input)
+		(at 95.25 33.02 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "207d0e20-f6ee-4b6f-a133-be2b443b80f9")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 75.6945 33.02 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV1_RX0_P"
+		(shape input)
+		(at 96.52 101.6 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "2468edda-bfa9-4b98-8a27-ab5b8abc72a5")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 76.6621 101.6 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV1_RX1_P"
+		(shape input)
+		(at 96.52 106.68 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "2b219664-e3db-4aff-bdf5-00c29633d590")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 76.6621 106.68 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV0_RX1_N"
+		(shape input)
+		(at 95.25 50.8 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "40538b1e-0c83-4f77-b604-bcbec0f92c55")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 75.3316 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV0_RX1_P"
+		(shape input)
+		(at 95.25 48.26 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "4bd55c1a-4e0a-49e5-9f48-369cd803d2ff")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 75.3921 48.26 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV0_REFCLK_P"
+		(shape input)
+		(at 95.25 57.15 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "530d6057-ddb7-4003-95f2-a93bfa1b89f0")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 72.0054 57.15 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV0_REFCLK_N"
+		(shape input)
+		(at 95.25 59.69 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "55b88edb-51ee-4601-aa8b-e13db4a4c957")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 71.9449 59.69 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV0_TX1_N"
+		(shape input)
+		(at 95.25 40.64 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "688ff1f6-f730-47a7-b60c-b48e106453c7")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 75.634 40.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV1_TX1_N"
+		(shape input)
+		(at 96.52 99.06 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "720b3913-6ffa-4d27-930e-78ff29aa5849")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 76.904 99.06 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV1_TX0_N"
+		(shape input)
+		(at 96.52 93.98 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "80726e31-0978-469a-8d5b-8b55230049e0")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 76.904 93.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV1_REFCLK_P"
+		(shape input)
+		(at 96.52 114.3 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "a6336ab6-7790-4ea3-b3c0-74f3d08ae0f2")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 73.2754 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV1_TX0_P"
+		(shape input)
+		(at 96.52 91.44 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "adc09060-6a88-40a7-8ccc-5acc86807142")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 76.9645 91.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV2_REFCLK_P"
+		(shape input)
+		(at 144.78 175.26 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "b6579627-4232-4bd8-bc81-1b6ad130b722")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 121.5354 175.26 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV1_REFCLK_N"
+		(shape input)
+		(at 96.52 116.84 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "bca78a23-13bf-4b8f-a9aa-8544fbe467dc")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 73.2149 116.84 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV0_RX0_N"
+		(shape input)
+		(at 95.25 45.72 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "be9b4cce-91f6-4de3-a8ed-bf24fd05cc2f")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 75.3316 45.72 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV2_RX0_N"
+		(shape input)
+		(at 144.78 167.64 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "d3570ea7-e0f0-4c0e-a930-c301e43474c5")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 124.8616 167.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV0_TX0_N"
+		(shape input)
+		(at 95.25 35.56 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "e32fc3fa-0b9e-48c9-a5d2-1e97fff6092a")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 75.634 35.56 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV1_RX0_N"
+		(shape input)
+		(at 96.52 104.14 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "eb3474ff-a47d-4790-9859-1ce0e35d7d49")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 76.6016 104.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV0_RX0_P"
+		(shape input)
+		(at 95.25 43.18 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "fa493a1a-d6b2-4e98-a965-345bbc6a6130")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 75.3921 43.18 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "PCIE_DEV1_TX1_P"
+		(shape input)
+		(at 96.52 96.52 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "fe7bcd08-f82f-401d-a2ba-7bb9fd66aae8")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 76.9645 96.52 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R_Small")
+		(at 204.47 77.47 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "42422457-4821-4669-9c50-052e88f0cc70")
+		(property "Reference" "R93"
+			(at 207.01 76.1999 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "0"
+			(at 207.01 78.7399 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 204.47 77.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 204.47 77.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor, small symbol"
+			(at 204.47 77.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "d615c1e8-8079-40ca-9a15-ca69c5a80627")
+		)
+		(pin "2"
+			(uuid "ce826fc4-12cf-4acf-a276-ef7a1be7f3c3")
+		)
+		(instances
+			(project "latest"
+				(path "/f43c29e2-8156-4624-8fbe-476465f84b84/1f8c0fd3-51db-4865-adc4-85f5822bb461"
+					(reference "R93")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R_Small")
+		(at 173.99 77.47 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "6bb0cce9-f9a8-4837-9a85-c910d5c93275")
+		(property "Reference" "R90"
+			(at 176.53 76.1999 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "0"
+			(at 176.53 78.7399 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 173.99 77.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 173.99 77.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor, small symbol"
+			(at 173.99 77.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "8bc5dedd-a6e9-4265-bc1f-ce911cf8f5af")
+		)
+		(pin "2"
+			(uuid "47d33ecb-af13-4d02-8f25-779880be7d2d")
+		)
+		(instances
+			(project "latest"
+				(path "/f43c29e2-8156-4624-8fbe-476465f84b84/1f8c0fd3-51db-4865-adc4-85f5822bb461"
+					(reference "R90")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R_Small")
+		(at 184.15 77.47 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "6f536d15-e41a-408b-b1b1-b5801baecb24")
+		(property "Reference" "R91"
+			(at 186.69 76.1999 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "0"
+			(at 186.69 78.7399 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 184.15 77.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 184.15 77.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor, small symbol"
+			(at 184.15 77.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "31cc1208-61bf-4db5-b80b-903236caef45")
+		)
+		(pin "2"
+			(uuid "f0841891-1fbb-4766-94c6-c1907415f34e")
+		)
+		(instances
+			(project "latest"
+				(path "/f43c29e2-8156-4624-8fbe-476465f84b84/1f8c0fd3-51db-4865-adc4-85f5822bb461"
+					(reference "R91")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R_Small")
+		(at 153.67 77.47 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "b8d61520-5a43-4459-9e99-77df1d90a07c")
+		(property "Reference" "R88"
+			(at 156.21 76.1999 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "0"
+			(at 156.21 78.7399 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 153.67 77.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 153.67 77.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor, small symbol"
+			(at 153.67 77.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "f01ceea4-b0be-4f1b-938a-fe6c4b9c546e")
+		)
+		(pin "2"
+			(uuid "4fb3c0e5-61df-47cf-8db8-47c57643e481")
+		)
+		(instances
+			(project "latest"
+				(path "/f43c29e2-8156-4624-8fbe-476465f84b84/1f8c0fd3-51db-4865-adc4-85f5822bb461"
+					(reference "R88")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R_Small")
+		(at 163.83 77.47 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "dec0965b-75c6-4205-9fa4-78fa2e346f2c")
+		(property "Reference" "R89"
+			(at 166.37 76.1999 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "0"
+			(at 166.37 78.7399 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 163.83 77.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 163.83 77.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor, small symbol"
+			(at 163.83 77.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "f3e721b3-a685-4da7-ab00-8b1e99714f1f")
+		)
+		(pin "2"
+			(uuid "73cc401d-d68b-44e1-943d-c978f3fe0849")
+		)
+		(instances
+			(project "latest"
+				(path "/f43c29e2-8156-4624-8fbe-476465f84b84/1f8c0fd3-51db-4865-adc4-85f5822bb461"
+					(reference "R89")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R_Small")
+		(at 195.58 77.47 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(uuid "edc9af3a-5ff2-4452-afe5-d2bb3ad54f26")
+		(property "Reference" "R92"
+			(at 198.12 76.1999 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "0"
+			(at 198.12 78.7399 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 195.58 77.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 195.58 77.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor, small symbol"
+			(at 195.58 77.47 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "9d85b48c-f48e-4240-8cca-a9f83a269686")
+		)
+		(pin "2"
+			(uuid "34da27ea-11cb-4a25-8f24-b33c389e319d")
+		)
+		(instances
+			(project "latest"
+				(path "/f43c29e2-8156-4624-8fbe-476465f84b84/1f8c0fd3-51db-4865-adc4-85f5822bb461"
+					(reference "R92")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(sheet
+		(at 144.78 147.32)
+		(size 26.67 39.37)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "59aeb8ef-d0c4-43b1-ac13-0f767c918333")
+		(property "Sheetname" "cellular"
+			(at 144.78 146.6084 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "cellular.kicad_sch"
+			(at 144.78 187.2746 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "PCIE_RX0_N" input
+			(at 144.78 167.64 180)
+			(uuid "cc5d0ccd-5786-436c-9674-cbc1b0c3c698")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PCIE_RX0_P" input
+			(at 144.78 165.1 180)
+			(uuid "98daba23-3d52-4bc5-a6a7-ed0be6b29024")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PCIE_TX0_N" input
+			(at 144.78 162.56 180)
+			(uuid "c60d219b-7c8e-4c3c-9228-afe491305be0")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PCIE_TX0_P" input
+			(at 144.78 160.02 180)
+			(uuid "dd8c2064-51df-4e52-8bda-c7eef93245d5")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PCIE_REFCLK_N" input
+			(at 144.78 177.8 180)
+			(uuid "6caa4dbe-7412-4ff2-8e0f-d4f66a601cc5")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PCIE_REFCLK_P" input
+			(at 144.78 175.26 180)
+			(uuid "bddeea09-3106-49a9-ac69-b38fe49e5174")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(instances
+			(project "latest"
+				(path "/f43c29e2-8156-4624-8fbe-476465f84b84/1f8c0fd3-51db-4865-adc4-85f5822bb461"
+					(page "5")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 95.25 29.21)
+		(size 46.99 34.29)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "788f98a6-519d-465d-89a2-2e7b31b22ad7")
+		(property "Sheetname" "m2_ae_key0"
+			(at 95.25 28.4984 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "m2_ae_key.kicad_sch"
+			(at 95.25 64.0846 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "PCIE_RX0_N" input
+			(at 95.25 45.72 180)
+			(uuid "46c13300-794e-4eef-ba85-ffd6b2c43917")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PCIE_RX0_P" input
+			(at 95.25 43.18 180)
+			(uuid "23598d29-513b-4ddb-9847-fd4c3bc04b79")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PCIE_RX1_N" input
+			(at 95.25 50.8 180)
+			(uuid "a782f81b-e99d-43e3-bbae-0169282ffb7a")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PCIE_RX1_P" input
+			(at 95.25 48.26 180)
+			(uuid "acfd970e-4522-4ab7-985f-524607a36c87")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PCIE_TX0_N" input
+			(at 95.25 35.56 180)
+			(uuid "2add47d5-de7a-4319-ad1d-0a607c17592c")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PCIE_TX0_P" input
+			(at 95.25 33.02 180)
+			(uuid "b5c980b5-7fac-4f19-8016-4c4622f57eb0")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PCIE_TX1_N" input
+			(at 95.25 40.64 180)
+			(uuid "dc53ee0c-b04e-41d2-ba2f-d9e3382e3ba3")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PCIE_TX1_P" input
+			(at 95.25 38.1 180)
+			(uuid "2b8c51fb-0e6d-47bb-a569-8ca35f396255")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PCIE_REFCLK_N" input
+			(at 95.25 59.69 180)
+			(uuid "2dd74271-1ffa-4988-ba70-cc6084a9bf5f")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PCIE_REFCLK_P" input
+			(at 95.25 57.15 180)
+			(uuid "0b8f479e-ebdc-4358-a9c5-8b4d40de45ff")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "WK_REFCLK_IN_N" input
+			(at 142.24 58.42 0)
+			(uuid "15dae312-4a41-43a6-8a59-474a9a5a7379")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "WK_REFCLK_IN_P" input
+			(at 142.24 55.88 0)
+			(uuid "c9fb9d45-1d20-45ff-896b-97a3a4df4d6c")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "WK_REFCLK_OUT_N" input
+			(at 142.24 52.07 0)
+			(uuid "89040c90-a169-44d1-9d37-5dd13ddf46ad")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "WK_REFCLK_OUT_P" input
+			(at 142.24 49.53 0)
+			(uuid "3270800f-a993-4ba7-ba36-647bd3c509f1")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "WSI_CLK_IN" input
+			(at 142.24 33.02 0)
+			(uuid "b603249d-f809-46d7-a994-70329a8b3a1b")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "WSI_CLK_OUT" input
+			(at 142.24 35.56 0)
+			(uuid "47a05719-1909-450f-a66f-be0d8a13f323")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "WSI_DAT_IN" input
+			(at 142.24 38.1 0)
+			(uuid "bc9b1c69-18a6-44af-b932-a7fb6a630b39")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "WSI_DAT_OUT" input
+			(at 142.24 40.64 0)
+			(uuid "7694f0d5-a48e-4e1e-806a-70d5fa228381")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "latest"
+				(path "/f43c29e2-8156-4624-8fbe-476465f84b84/1f8c0fd3-51db-4865-adc4-85f5822bb461"
+					(page "27")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 234.95 149.86)
+		(size 24.13 8.89)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "90b93d3b-5a99-4dce-baaf-f673baabee14")
+		(property "Sheetname" "radio"
+			(at 234.95 149.1484 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "radio.kicad_sch"
+			(at 234.95 159.3346 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "latest"
+				(path "/f43c29e2-8156-4624-8fbe-476465f84b84/1f8c0fd3-51db-4865-adc4-85f5822bb461"
+					(page "30")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 191.77 149.86)
+		(size 31.75 10.16)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "c8138d62-c878-44cd-9117-d32a87a15465")
+		(property "Sheetname" "gps"
+			(at 191.77 149.1484 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "gps.kicad_sch"
+			(at 191.77 160.6046 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "latest"
+				(path "/f43c29e2-8156-4624-8fbe-476465f84b84/1f8c0fd3-51db-4865-adc4-85f5822bb461"
+					(page "28")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 96.52 87.63)
+		(size 45.72 38.1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "e5e01d96-5525-41df-aa95-134ab6f89a40")
+		(property "Sheetname" "m2_ae_key1"
+			(at 96.52 86.9184 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "m2_ae_key.kicad_sch"
+			(at 96.52 126.3146 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "PCIE_RX0_N" input
+			(at 96.52 104.14 180)
+			(uuid "1af9c774-34d1-48a7-a9b9-fc486f15d0c5")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PCIE_RX0_P" input
+			(at 96.52 101.6 180)
+			(uuid "a243070d-67b9-494e-bd55-4f7b9919bee3")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PCIE_RX1_N" input
+			(at 96.52 109.22 180)
+			(uuid "30511e84-79e4-41df-b922-5c986fe48bb9")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PCIE_RX1_P" input
+			(at 96.52 106.68 180)
+			(uuid "6b938c1b-d709-44a1-bada-b408f6aa37bc")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PCIE_TX0_N" input
+			(at 96.52 93.98 180)
+			(uuid "ffd75dd3-f974-420e-a6ab-5fed2c2e237e")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PCIE_TX0_P" input
+			(at 96.52 91.44 180)
+			(uuid "60a89015-8b21-4ac6-99a4-dacf77093112")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PCIE_TX1_N" input
+			(at 96.52 99.06 180)
+			(uuid "cb013b88-03a7-44f6-8098-0d9d36261b96")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PCIE_TX1_P" input
+			(at 96.52 96.52 180)
+			(uuid "dd5511a9-ade6-4fe2-9da2-7bdbced1f77d")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PCIE_REFCLK_N" input
+			(at 96.52 116.84 180)
+			(uuid "27a1b3ac-e006-4bee-bc47-562c52cc85b2")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "PCIE_REFCLK_P" input
+			(at 96.52 114.3 180)
+			(uuid "15bd008e-90a8-4e46-b932-0626376814fa")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "WK_REFCLK_IN_N" input
+			(at 142.24 121.92 0)
+			(uuid "133a07e2-0442-4178-b5f0-a9fca48abf3b")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "WK_REFCLK_IN_P" input
+			(at 142.24 119.38 0)
+			(uuid "67937336-b6a9-4032-9392-3993efed57a3")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "WK_REFCLK_OUT_N" input
+			(at 142.24 115.57 0)
+			(uuid "d61865b7-e9e3-4fa5-ba15-6aa948041a27")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "WK_REFCLK_OUT_P" input
+			(at 142.24 113.03 0)
+			(uuid "62cac4ce-9482-4345-9597-32d2595db2bb")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "WSI_CLK_IN" input
+			(at 142.24 92.71 0)
+			(uuid "add8010c-e947-4cfd-b4a5-4c5c23fdebfe")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "WSI_CLK_OUT" input
+			(at 142.24 95.25 0)
+			(uuid "fa649603-291c-4a9d-8df0-3c997a9f5fa7")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "WSI_DAT_IN" input
+			(at 142.24 97.79 0)
+			(uuid "d1107db1-8db0-473e-ae96-75b339c9ea7c")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "WSI_DAT_OUT" input
+			(at 142.24 100.33 0)
+			(uuid "aa115965-e3d6-4b1d-956a-431de15f5162")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "latest"
+				(path "/f43c29e2-8156-4624-8fbe-476465f84b84/1f8c0fd3-51db-4865-adc4-85f5822bb461"
+					(page "29")
+				)
+			)
+		)
+	)
+)

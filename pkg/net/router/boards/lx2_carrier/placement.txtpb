@@ -1,0 +1,86 @@
+
+# cargo run --bin openpnp --     --board_path=pkg/net/router/boards/com7/r2/latest.kicad_pcb     --config_path=pkg/net/router/boards/com7/placement.txtpb     --output_dir=dump/com7-r2-pnp
+
+parts: [
+    {
+        name: "Fiducial"
+        fiducial: true
+        board_ref {
+            value: "Fiducial"
+            package: "Fiducial_1mm_Mask2mm"
+        }
+    },
+    {
+        name: "Cap_0.1uF_0402"
+        source: "https://www.digikey.com/en/products/detail/murata-electronics/GRM155R71C104KA88J/2610892"
+        height: 0.5
+        board_ref {
+            value: ["0.1uF", "0.1uF 16V"]
+            package: "C_0402_1005Metric"
+        }
+    },
+    {
+        name: "Cap_10uF_0402"
+        source: ""
+        height: 0.5
+        board_ref {
+            value: ["10uF"]
+            package: "C_0402_1005Metric"
+        }
+    },
+    {
+        name: "Cap_10uF_0603"
+        source: ""
+        height: 0.8
+        board_ref {
+            value: ["10uF", "10uF 6.6V"]
+            package: "C_0603_1608Metric"
+        }
+    },
+    {
+        name: "Res_10K_0402"
+        source: "https://www.digikey.com/en/products/detail/yageo/RC0402JR-0710KL/726418"
+        height: 0.35
+        board_ref {
+            value: "10K"
+            package: "R_0402_1005Metric"
+        }
+    },
+    {
+        name: "TPD4EUSB30"
+        source: "https://www.lcsc.com/product-detail/C90627.html"
+        height: 0.5
+        rotation_offset: 90
+        board_ref {
+            value: "TPD4EUSB30"
+            package: "USON-10_2.5x1.0mm_P0.5mm"
+        }
+    },
+    {
+        name: "Res_1K_0603"
+        source: ""
+        height: 0.45
+        board_ref {
+            value: "1K"
+            package: "R_0603_1608Metric"
+        }
+    },
+    {
+        name: "Res_10K_0603"
+        source: ""
+        height: 0.45
+        board_ref {
+            value: ["10K", "10K 1%"]
+            package: "R_0603_1608Metric"
+        }
+    },
+    {
+        name: "Res_4.7K_0402"
+        source: ""
+        height: 0.35
+        board_ref {
+            value: "4.7K"
+            package: "R_0402_1005Metric"
+        }
+    }
+]
