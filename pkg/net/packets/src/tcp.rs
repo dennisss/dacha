@@ -4,9 +4,11 @@ use crate::endian::*;
 use crate::checksum::*;
 use crate::ipv4::*;
 use crate::pod_functions;
+use crate::impl_port_header;
 
 
 /// https://en.wikipedia.org/wiki/Transmission_Control_Protocol
+#[derive(Debug)]
 #[repr(packed)]
 pub struct TCPHeader {
     pub source_port: NetworkU16,
@@ -25,6 +27,8 @@ pub struct TCPHeader {
 
     urgent_pointer: NetworkU16,
 }
+
+impl_port_header!(TCPHeader);
 
 impl TCPHeader {
     pod_functions!(TCPHeader);

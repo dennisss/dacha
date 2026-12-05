@@ -13,6 +13,7 @@ pub type MacAddress = [u8; MAC_ADDRESS_LEN];
 pub const IPV4_ETHERTYPE: NetworkU16 = NetworkU16::new(0x0800);
 pub const ARP_ETHERTYPE: NetworkU16 = NetworkU16::new(0x0806);
 pub const IPV6_ETHERTYPE: NetworkU16 = NetworkU16::new(0x86DD);
+pub const VLAN_ETHERTYPE: NetworkU16 = NetworkU16::new(0x8100);
 
 
 #[derive(Debug)]

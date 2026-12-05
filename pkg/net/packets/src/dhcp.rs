@@ -296,9 +296,6 @@ macro_rules! options_def {
             $(
             $name = $code,
             )*
-
-            // TODO: Get rid of this.
-            Hello = 100
         );
     };
 }

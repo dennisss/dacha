@@ -88,8 +88,8 @@ impl IPv4Header {
         let dscp = (val.preamble[1] >> 2) & 0b111111;
         let ecn = val.preamble[1] & 0b11;
 
-        // TODO: Allow padding.
-        if val.total_length.get() as usize != input_len {
+        // Padding may be added to make it a minimum length ethernet frame.
+        if val.total_length.get() as usize > input_len {
             return None;
         }
 
