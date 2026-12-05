@@ -3,7 +3,7 @@ use std::marker::PhantomData;
 use common::aligned::AlignedVec;
 
 use crate::{
-    bindings, c_int, c_size_t, Errno, IoSlice, IoSliceMut, SocketAddr, SocketAddressAndLength,
+    bindings, c_int, c_uint, c_void, c_size_t, Errno, IoSlice, IoSliceMut, SocketAddr, SocketAddressAndLength,
 };
 
 pub fn sendmsg(fd: c_int, msg: &MessageHeader, flags: c_int) -> Result<usize, Errno> {
@@ -366,10 +366,22 @@ impl<'a> Iterator for ControlMessageIterator<'a> {
     }
 }
 
+pub use raw::sendto;
+
 mod raw {
     use super::*;
 
     syscall!(sendmsg, bindings::SYS_sendmsg, fd: c_int, msg: *const bindings::msghdr, flags: c_int => Result<c_size_t>);
+
+    // TODO: Check this.
+    syscall!(sendto, bindings::SYS_sendto,
+        fd: c_int,
+        buf: *const c_void,
+        len: c_size_t,
+        flags: c_uint,
+        addr: *const c_void,
+        addr_len: c_int => Result<c_size_t>
+    );
 
     syscall!(recvmsg, bindings::SYS_recvmsg, fd: c_int, msg: *mut bindings::msghdr, flags: c_int => Result<c_size_t>);
 }

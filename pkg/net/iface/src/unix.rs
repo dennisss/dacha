@@ -134,8 +134,14 @@ impl NetworkInterfaceAddr {
         match addr.sa_family as i32 {
             #[cfg(target_os = "linux")]
             libc::AF_PACKET => {
+                let addr_ll = unsafe {
+                    *std::mem::transmute::<*const libc::sockaddr, *const libc::sockaddr_ll>(
+                        addr,
+                    )
+                };
+
                 // MAC address
-                Self::Link
+                Self::Link2(addr_ll.sll_addr[0..addr_ll.sll_halen as usize].to_vec())
             }
             #[cfg(target_os = "macos")]
             libc::AF_LINK => {

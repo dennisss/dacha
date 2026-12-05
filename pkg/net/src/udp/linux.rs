@@ -170,6 +170,24 @@ impl MessageSocket {
         Ok(n)
     }
 
+    pub async fn send(&self, data: &[u8]) -> Result<usize> {
+        let data_slices = [IoSlice::new(data)];
+        let header = MessageHeader::new(&data_slices, None, None);
+
+        let op = ExecutorOperation::submit(IoUringOp::SendMessage {
+            fd: *self.fd,
+            header: &header,
+        })
+        .await?;
+
+        let n = op
+            .wait()
+            .await?
+            .sendmsg_result()
+            .remap_errno::<NetworkError, _>(|| String::new())?;
+        Ok(n)
+    }
+
     pub async fn recv(&self, output: &mut [u8]) -> Result<usize> {
         self.recv_from(output).await.map(|(n, _)| n)
     }

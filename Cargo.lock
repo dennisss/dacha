@@ -352,6 +352,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "bpf_compiler"
+version = "0.1.0"
+dependencies = [
+ "automata",
+ "base_error",
+ "common",
+ "elf",
+ "parsing",
+ "regexp_macros",
+ "sys",
+]
+
+[[package]]
 name = "builder"
 version = "0.1.0"
 dependencies = [

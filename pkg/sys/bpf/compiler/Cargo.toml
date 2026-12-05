@@ -1,0 +1,13 @@
+[package]
+name = "bpf_compiler"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+base_error = { path = "../../../base/error" }
+common = { path = "../../../common" }
+parsing = { path = "../../../parsing" }
+elf = { path = "../../../elf" }
+regexp_macros = { path = "../../../automata/regexp_macros" }
+automata = { path = "../../../automata" }
+sys = { path = "../../" }
