@@ -1,11 +1,12 @@
 const { createCanvas, loadImage, registerFont } = require('canvas')
 const { encode_frames } = require('./video_encoder');
-const { configure } = require('./timelines/mocap_part2/animation');
+const { configure } = require('./timelines/router/animation');
 
 
 
 registerFont('third_party/noto_sans/font_normal.ttf', { family: 'Noto Sans' });
 registerFont('third_party/noto_sans/font_mono_normal.ttf', { family: 'Noto Sans Mono' });
+registerFont('third_party/noto_sans/font_mono_bold.ttf', { family: 'Noto Sans Mono', weight: 'bold' });
 registerFont('third_party/noto_color_emoji/NotoColorEmoji-Regular.ttf', { family: 'Noto Color Emoji' });
 
 

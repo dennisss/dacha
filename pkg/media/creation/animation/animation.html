@@ -28,7 +28,8 @@
     <script defer src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-svg.js"></script>
 
     <script type="module">
-        import { configure } from "./js/timelines/mocap_part2/animation.js";
+        import { configure } from "./js/timelines/router/animation.js";
+        // import { configure } from "./js/timelines/mocap_part2/animation.js";
         // import { configure } from "./js/timelines/button/animation.js";
         // import { configure } from "./js/timelines/3d_printer/toolhead_animation.js";
         // import { configure } from "./js/timelines/3d_printer/motion_animation.js";
@@ -45,8 +46,12 @@
             const mono_font = new FontFace('Noto Sans Mono', 'url("/third_party/noto_sans/font_mono_normal.ttf")');
             document.fonts.add(mono_font);
 
+            const mono_bold_font = new FontFace('Noto Sans Mono', 'url("/third_party/noto_sans/font_mono_bold.ttf")', { weight: 'bold' });
+            document.fonts.add(mono_bold_font);
+
             await noto_font.load();
             await mono_font.load();
+            await mono_bold_font.load();
 
             let canvas = document.getElementById('frame-canvas');
 
