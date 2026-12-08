@@ -40,7 +40,8 @@ define_transparent_enum!(AddressFamily c_int {
     AF_INET = (bindings::AF_INET as c_int),
     AF_INET6 = (bindings::AF_INET6 as c_int),
     AF_NETLINK = (bindings::AF_NETLINK as c_int),
-    AF_PACKET = (bindings::AF_PACKET as c_int)
+    AF_PACKET = (bindings::AF_PACKET as c_int),
+    AF_XDP = (bindings::AF_XDP as c_int)
 });
 
 define_transparent_enum!(SocketType c_int {
@@ -60,7 +61,8 @@ define_transparent_enum!(SocketProtocol c_int {
     UDP = (bindings::IPPROTO_UDP as c_int),
     TCP = (bindings::IPPROTO_TCP as c_int),
     NETLINK_ROUTE = (bindings::NETLINK_ROUTE as c_int),
-    NETLINK_KOBJECT_UEVENT = (bindings::NETLINK_KOBJECT_UEVENT as c_int)
+    NETLINK_KOBJECT_UEVENT = (bindings::NETLINK_KOBJECT_UEVENT as c_int),
+    ETH_P_ALL = (bindings::ETH_P_ALL as u16).to_be() as c_int // htons(ETH_P_ALL)
 });
 
 #[derive(Clone)]
@@ -75,6 +77,8 @@ union SocketAddressInner {
     sockaddr_in: bindings::sockaddr_in,
     sockaddr_in6: bindings::sockaddr_in6,
     sockaddr_nl: bindings::sockaddr_nl,
+    sockaddr_ll: bindings::sockaddr_ll,
+    sockaddr_xdp: bindings::sockaddr_xdp,
 }
 
 impl Default for SocketAddressInner {
@@ -164,6 +168,21 @@ impl SocketAddr {
         inst
     }
 
+    pub fn raw_interface(iface: u32) -> Self {
+        let mut inst = Self::empty();
+        inst.inner.sockaddr_ll.sll_family = bindings::AF_PACKET as u16;
+        inst.inner.sockaddr_ll.sll_protocol = (bindings::ETH_P_ALL as u16).to_be(); // htons(ETH_P_ALL)
+        inst.inner.sockaddr_ll.sll_ifindex = iface as i32;
+        inst
+    }
+
+    pub fn xdp(mut addr: bindings::sockaddr_xdp) -> Self {
+        addr.sxdp_family = bindings::AF_XDP as u16;
+        let mut inst = Self::empty();
+        inst.inner.sockaddr_xdp = addr;
+        inst
+    }
+
     pub fn family(&self) -> AddressFamily {
         AddressFamily::from_raw(unsafe { self.inner.sockaddr.sa_family as c_int })
     }
@@ -176,6 +195,8 @@ impl SocketAddr {
             AddressFamily::AF_INET => core::mem::size_of::<bindings::sockaddr_in>(),
             AddressFamily::AF_INET6 => core::mem::size_of::<bindings::sockaddr_in6>(),
             AddressFamily::AF_NETLINK => core::mem::size_of::<bindings::sockaddr_nl>(),
+            AddressFamily::AF_PACKET => core::mem::size_of::<bindings::sockaddr_ll>(),
+            AddressFamily::AF_XDP => core::mem::size_of::<bindings::sockaddr_xdp>(),
             _ => return None,
         })
     }
@@ -239,22 +260,44 @@ pub unsafe fn listen(fd: &OpenFileDescriptor, backlog: usize) -> Result<(), Errn
 define_transparent_enum!(SocketOptionLevel c_int {
     SOL_SOCKET = (bindings::SOL_SOCKET as c_int),
     SOL_IP = (bindings::SOL_IP as c_int),
+    SOL_XDP = (bindings::SOL_XDP as c_int),
     IPPROTO_TCP = (bindings::IPPROTO_TCP as c_int)
 });
 
-// NOTE: Only applicable for SOL_SOCKET.
-define_transparent_enum!(SocketOption c_int {
-    // Options for SOL_SOCKET
-    SO_BROADCAST = bindings::SO_BROADCAST as c_int,
-    SO_REUSEADDR = bindings::SO_REUSEADDR as c_int,
-    SO_REUSEPORT = bindings::SO_REUSEPORT as c_int,
-    SO_BINDTODEVICE = bindings::SO_BINDTODEVICE as c_int,
-    SO_TIMESTAMPING_NEW = bindings::SO_TIMESTAMPING_NEW as c_int,
-    IP_ADD_MEMBERSHIP = bindings::IP_ADD_MEMBERSHIP as c_int,
+#[macro_export]
+macro_rules! define_socket_option {
+    ($($ name:ident ),* $(,)?) => {
+        define_transparent_enum!(SocketOption c_int {
+            $(
+                $name = bindings::$name as c_int,
+            )*
+        });
+    };
+}
 
-    // Options for IPPROTO_TCP
-    TCP_NODELAY = bindings::TCP_NODELAY as c_int
-});
+define_socket_option!(
+    SO_BROADCAST,
+    SO_REUSEADDR,
+    SO_REUSEPORT,
+    SO_BINDTODEVICE,
+    SO_TIMESTAMPING_NEW,
+    SO_PREFER_BUSY_POLL,
+    SO_BUSY_POLL,
+    SO_BUSY_POLL_BUDGET,
+    
+    IP_ADD_MEMBERSHIP,
+    
+    TCP_NODELAY,
+
+    PACKET_ADD_MEMBERSHIP,
+
+    XDP_UMEM_REG,
+    XDP_RX_RING,
+    XDP_TX_RING,
+    XDP_UMEM_FILL_RING,
+    XDP_UMEM_COMPLETION_RING,
+    XDP_MMAP_OFFSETS,
+);
 
 pub unsafe fn setsockopt(
     fd: &OpenFileDescriptor,
@@ -269,6 +312,26 @@ pub unsafe fn setsockopt(
         value.as_ptr(),
         value.len() as c_int,
     )
+}
+
+/// Returns the actual size of the option value.
+pub unsafe fn getsockopt(
+    fd: &OpenFileDescriptor,
+    level: SocketOptionLevel,
+    option: SocketOption,
+    value: &mut [u8]
+) -> Result<usize, Errno> {
+    let mut len: c_int = value.len() as c_int;
+
+    raw::getsockopt(
+        **fd,
+        level.to_raw(),
+        option.to_raw(),
+        value.as_mut_ptr(),
+        &mut len
+    )?;
+
+    Ok(len as usize)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -308,6 +371,8 @@ mod raw {
     syscall!(listen, bindings::SYS_listen, sockfd: c_int, backlog: c_int => Result<()>);
 
     syscall!(setsockopt, bindings::SYS_setsockopt, fd: c_int, level: c_int, optname: c_int, optval: *const u8, optlen: c_int => Result<()>);
+
+    syscall!(getsockopt, bindings::SYS_getsockopt, fd: c_int, level: c_int, optname: c_int, optval: *mut u8, optlen: *mut c_int => Result<()>);
 
     syscall!(shutdown, bindings::SYS_shutdown, fd: c_int, how: c_int => Result<()>);
 

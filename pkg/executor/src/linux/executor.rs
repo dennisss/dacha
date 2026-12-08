@@ -459,6 +459,17 @@ impl Executor {
         Task { entry }
     }
 
+    pub(super) fn new_thread<F: FnOnce() -> () + Send + 'static>(
+        shared: &Arc<ExecutorShared>, f: F
+    ) -> std::thread::JoinHandle<()> {
+        let shared = shared.clone();
+
+        std::thread::spawn(move || {
+            let executor_context = CurrentExecutorContext::new(&shared);
+            f();
+        })
+    }
+
     /// Entry point for worker threads which poll futures.
     fn thread_fn(shared: Arc<ExecutorShared>) {
         let executor_context = CurrentExecutorContext::new(&shared);

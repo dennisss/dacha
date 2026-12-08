@@ -5,6 +5,11 @@ proto_data(
 )
 
 proto_data(
+    name = "lx2",
+    src = "lx2.textproto"
+)
+
+proto_data(
     name = "rpi64",
     src = "rpi64.textproto"
 )

@@ -32,3 +32,6 @@ pub use dhcp::*;
 
 mod port;
 pub use port::*;
+
+mod vlan;
+pub use vlan::*;

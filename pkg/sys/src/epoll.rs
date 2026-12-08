@@ -1,4 +1,4 @@
-use crate::bindings::{EPOLL_CLOEXEC, EPOLL_CTL_ADD, EPOLL_CTL_DEL, EPOLL_CTL_MOD, EPOLL_EVENTS};
+use crate::bindings::{EPOLL_CLOEXEC, EPOLL_CTL_ADD, EPOLL_CTL_DEL, EPOLL_CTL_MOD};
 use crate::file::OpenFileDescriptor;
 use crate::utils::retry_interruptions;
 use crate::{bindings, kernel};
@@ -42,12 +42,11 @@ pub struct EpollEvent {
 
 impl EpollEvent {
     pub fn fd(&self) -> c_int {
-        // Safe because we only access a single field.
-        unsafe { self.data.data.fd }
+        self.data.data as c_int
     }
 
     pub fn set_fd(&mut self, fd: c_int) {
-        self.data.data.fd = fd;
+        self.data.data = fd as u64;
     }
 
     pub fn events(&self) -> EpollEvents {
@@ -66,21 +65,21 @@ define_bindings_enum!(EpollOp u32 =>
 );
 
 define_bit_flags!(EpollEvents u32 {
-    EPOLLIN = (EPOLL_EVENTS::EPOLLIN as u32),
-    EPOLLPRI = (EPOLL_EVENTS::EPOLLPRI as u32),
-    EPOLLOUT = (EPOLL_EVENTS::EPOLLOUT as u32),
-    EPOLLRDNORM = (EPOLL_EVENTS::EPOLLRDNORM as u32),
-    EPOLLRDBAND = (EPOLL_EVENTS::EPOLLRDBAND as u32),
-    EPOLLWRNORM = (EPOLL_EVENTS::EPOLLWRNORM as u32),
-    EPOLLWRBAND = (EPOLL_EVENTS::EPOLLWRBAND as u32),
-    EPOLLMSG = (EPOLL_EVENTS::EPOLLMSG as u32),
-    EPOLLERR = (EPOLL_EVENTS::EPOLLERR as u32),
-    EPOLLHUP = (EPOLL_EVENTS::EPOLLHUP as u32),
-    EPOLLRDHUP = (EPOLL_EVENTS::EPOLLRDHUP as u32),
-    EPOLLEXCLUSIVE = (EPOLL_EVENTS::EPOLLEXCLUSIVE as u32),
-    EPOLLWAKEUP = (EPOLL_EVENTS::EPOLLWAKEUP as u32),
-    EPOLLONESHOT = (EPOLL_EVENTS::EPOLLONESHOT as u32),
-    EPOLLET = (EPOLL_EVENTS::EPOLLET as u32)
+    EPOLLIN = (bindings::EPOLLIN as u32),
+    EPOLLPRI = (bindings::EPOLLPRI as u32),
+    EPOLLOUT = (bindings::EPOLLOUT as u32),
+    EPOLLRDNORM = (bindings::EPOLLRDNORM as u32),
+    EPOLLRDBAND = (bindings::EPOLLRDBAND as u32),
+    EPOLLWRNORM = (bindings::EPOLLWRNORM as u32),
+    EPOLLWRBAND = (bindings::EPOLLWRBAND as u32),
+    EPOLLMSG = (bindings::EPOLLMSG as u32),
+    EPOLLERR = (bindings::EPOLLERR as u32),
+    EPOLLHUP = (bindings::EPOLLHUP as u32),
+    EPOLLRDHUP = (bindings::EPOLLRDHUP as u32),
+    EPOLLEXCLUSIVE = (bindings::EPOLLEXCLUSIVE as u32),
+    EPOLLWAKEUP = (bindings::EPOLLWAKEUP as u32),
+    EPOLLONESHOT = (bindings::EPOLLONESHOT as u32),
+    EPOLLET = (bindings::EPOLLET as u32)
 });
 
 /// Raw internal syscalls. These are wrapped by other functions in this file.  

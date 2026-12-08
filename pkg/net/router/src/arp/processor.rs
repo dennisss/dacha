@@ -6,8 +6,15 @@ use common::hash::FastHasherBuilder;
 use common::errors::*;
 use executor::sync::SyncMutex;
 use net_packets::*;
+use executor_multitask::TaskResource;
 
+
+// TODO: NEed to heavily prioritize sending of ARP requests over all else.
+
+use crate::utils::*;
 use crate::handler::*;
+use crate::addr::*;
+use crate::cache::*;
 
 /// Maximum number of entries we will store.
 const MAX_ENTRIES: usize = 1000;
@@ -20,13 +27,14 @@ const RETRY_INTERVAL: Duration = Duration::from_secs(2);
 ///
 /// NOTE: We currently assume that ARP requests/responses travel fairly fast so there is
 /// negligible staleness when we receive them.
-const RESPONSE_TTL: Duration = Duration::from_secs(30);
+const RESPONSE_TTL: Duration = Duration::from_secs(120); // TODO: Reduce to 30s
 
-/// When this amount of time is remaining in the life of a response that is still being
-/// used, we will attempt to re-request the latest MAC address.
-const REFRESH_TIME_REMAINING: Duration = Duration::from_secs(10);
+/// How long after the previous successful MAC request/response to
+/// perform another request to refresh the entry.
+const REFRESH_AFTER: Duration = Duration::from_secs(15);
 
-/// How long since the last usage of an ARP entry 
+/// How long since the last usage of an ARP entry for us to
+/// continue refreshing its mapping. 
 const IN_USE_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// Any entry in the ARP table which hasn't been used for this long
@@ -58,12 +66,15 @@ Background task:
 
 */
 
-pub struct ARPProcessor {
+pub struct ARPProcessorFactory {
     shared: Arc<Shared>,
+    task: TaskResource
 }
 
 struct Shared {
     interface_index: usize,
+    vlan_id: Option<u16>,
+    interface_addrs: Arc<InterfaceAddressContainer>,
     network: Arc<dyn NetworkController>,
     state: SyncMutex<State>,
 }
@@ -99,32 +110,70 @@ struct EnqueuedFrame {
 }
 
 
-impl FrameProcessor for ARPProcessor {
-    fn process_frame(&self, interface_index: usize, data: &mut [u8]) -> FrameProcessingResult {
-        // TODO: Have this always consume all ARP format packets?
-
-        self.process_impl(interface_index, data).unwrap_or(FrameProcessingResult::Passthrough)
-    }
-}
-
-impl ARPProcessor {
+impl ARPProcessorFactory {
 
     pub fn create(
         network: Arc<dyn NetworkController>,
         interface_index: usize,
+        vlan_id: Option<u16>,
+        interface_addrs: Arc<InterfaceAddressContainer>,
     ) -> Self {
+        let shared = Arc::new(Shared {
+            interface_index,
+            vlan_id,
+            interface_addrs,
+            network,
+            state: Default::default(),
+        });
+
+        let task = TaskResource::spawn_interruptable("ARPProcessor", Self::background_thread(shared.clone()));
+
         Self {
-            shared: Arc::new(Shared {
-                interface_index,
-                network,
-                state: Default::default(),
-            })
+            shared,
+            task
         }
     }
 
-    async fn background_thread() -> Result<()> {
+    async fn background_thread(shared: Arc<Shared>) -> Result<()> {
+
+        let mut to_refresh = vec![];
 
         loop {
+            to_refresh.clear();
+
+            let now = Instant::now();
+            shared.state.apply(|state| {
+
+                // TODO: Remove stale entries.
+
+                // TODO: More efficient table scans.
+
+                for (ip, entry) in &mut state.cache {
+                    let can_send = entry.last_request.is_none() || (now - entry.last_request.unwrap()) > RETRY_INTERVAL;
+                    if !can_send {
+                        continue;
+                    }
+
+                    let recently_used = entry.last_used.is_some() && (now - entry.last_used.unwrap()) < IN_USE_TIMEOUT;
+                    if !recently_used {
+                        continue;
+                    }
+
+                    let need_refresh = entry.addr.is_none() || (now - entry.addr.as_ref().unwrap().time) >= REFRESH_AFTER;
+                    if !need_refresh {
+                        continue;
+                    }
+
+
+                    to_refresh.push(*ip);
+                }
+            }).unwrap();
+
+            for ip in to_refresh.drain(..) {
+                // println!("REFRESH {:?}", ip);
+                Self::send_arp_request(&shared, ip);
+            }
+
             /*
             Main jobs:
             - Remove stale entries.
@@ -134,19 +183,193 @@ impl ARPProcessor {
             
             executor::sleep(Duration::from_secs(2)).await?;
         }
+
+        Ok(())
     }
 
+
+    // fn can_send_request()
+
+    fn send_arp_request(shared: &Shared, target_ip: Ipv4Addr) {
+
+        // TODO: Make sure we are allowed to based on the last send time.
+
+        let iface_addrs = shared.interface_addrs.get();
+
+        let local_ip = match iface_addrs.ip_v4 {
+            Some(v) => v,
+            None => return
+        };
+
+        let mut reply = vec![];
+
+        // println!("ASK FOR: {:?} => {:?} {:?}", local_ip, target_ip, shared.vlan_id);
+
+        serialize_ethernet_header(
+            iface_addrs.mac_address,
+            BROADCAST_MAC_ADDRESS,
+            ARP_ETHERTYPE,
+            shared.vlan_id,
+            &mut reply
+        );
+
+        let mut arp = ARPPacket::empty();
+        arp.operation = ARP_REQUEST.into();
+        arp.sender_hardware_address = iface_addrs.mac_address;
+        arp.sender_protocol_address = local_ip;
+        arp.target_protocol_address = target_ip;
+        reply.extend_from_slice(arp.as_bytes());
+
+        shared.network.send(shared.interface_index, &reply);      
+    }
+
+    fn send_with_mac_immediate(mac: MacAddress, data: &mut [u8]) -> FrameProcessingResult {
+        let (eth_header, eth_data) = match EthernetHeader::parse(data) {
+            Some(v) => v,
+            None => return FrameProcessingResult::Consumed
+        };
+
+        eth_header.destination_mac = mac;
+
+        FrameProcessingResult::Retransmit
+    }
+
+    fn send_with_mac(shared: &Shared, mac: MacAddress, data: &mut [u8]) {
+        let _ = Self::send_with_mac_immediate(mac, data);
+
+        shared.network.send(shared.interface_index, data);
+    }
+
+    fn table_insert(shared: &Shared, time: Instant, ip: Ipv4Addr, mac: MacAddress) {
+        let send_queue = shared.state.apply(|state| {
+            // TODO: Randomly delete entries over the limit
+
+            let entry = state.cache.entry(ip).or_default();
+            entry.addr = Some(ResolvedAddress {
+                addr: mac,
+                time
+            });
+
+            entry.send_queue.split_off(0)
+        }).unwrap();
+
+        for mut frame in send_queue {
+            Self::send_with_mac(shared, mac, &mut frame.data);
+        }
+    }
+
+    fn process_impl(shared: &Shared, interface_index: usize, data: &mut [u8]) -> Option<FrameProcessingResult> {
+        if interface_index != shared.interface_index {
+            return None;
+        }
+    
+        let (eth_header, eth_data) = parse_ethernet_header_for_vlan(
+            data, ARP_ETHERTYPE, shared.vlan_id,
+        )?;
+
+        // Mainly relevant if it is for our IP address
+
+        let pkt = ARPPacket::parse(eth_data)?;
+
+        // println!("GOT ARP: {:?} {:?}", shared.vlan_id, pkt);
+
+        let iface_addrs = shared.interface_addrs.get();
+
+        Self::table_insert(shared, Instant::now(), pkt.sender_protocol_address, pkt.sender_hardware_address);
+
+        if pkt.operation.get() == ARP_RESPONSE && pkt.target_hardware_address == iface_addrs.mac_address {
+            return Some(FrameProcessingResult::Consumed);
+        }
+
+        if (
+            pkt.operation.get() == ARP_REQUEST &&
+            iface_addrs.ip_v4.is_some() &&
+            pkt.target_protocol_address == iface_addrs.ip_v4.unwrap()
+        ) {
+            let mut reply = vec![];
+
+            serialize_ethernet_header(
+                iface_addrs.mac_address,
+                eth_header.source_mac,
+                ARP_ETHERTYPE,
+                shared.vlan_id,
+                &mut reply
+            );
+    
+            let mut arp = ARPPacket::empty();
+            arp.operation = ARP_RESPONSE.into();
+            arp.sender_hardware_address = iface_addrs.mac_address;
+            arp.sender_protocol_address = iface_addrs.ip_v4.unwrap();
+            arp.target_hardware_address = pkt.sender_hardware_address;
+            arp.target_protocol_address = pkt.sender_protocol_address;
+            reply.extend_from_slice(arp.as_bytes());
+
+            shared.network.send(interface_index, &reply);            
+
+            return Some(FrameProcessingResult::Consumed);
+        }
+
+        None
+    }
+
+    pub fn create_sender(&self) -> ARPSender {
+        ARPSender {
+            shared: self.shared.clone(),
+            cache: CacheMap::new(Duration::from_secs(5)),
+        }
+
+    }
+
+}
+
+
+pub struct ARPSender {
+    shared: Arc<Shared>,
+    cache: CacheMap<Ipv4Addr, MacAddress>
+}
+
+impl ARPSender {
     /// Sends the given ethernet packet to the given IP.
     ///
     /// This may enqueue the packet if the IP doesn't have
     /// a known MAC address yet.
-    pub fn send(&self, ip: Ipv4Addr, data: &mut [u8]) {
+    pub fn send(&mut self, ip: Ipv4Addr, data: &mut [u8], now: Instant) -> FrameProcessingResult {
 
         if ip == [255,255,255,255] {
-            self.send_with_mac(BROADCAST_MAC_ADDRESS, data);
-            return;
+            return ARPProcessorFactory::send_with_mac_immediate(BROADCAST_MAC_ADDRESS, data);
         }
 
+        let (mac, send_request) = self.lookup(ip, data, now);
+
+        if let Some(mac) = mac {
+            return ARPProcessorFactory::send_with_mac_immediate(mac, data);
+        }
+
+        if send_request {
+            ARPProcessorFactory::send_arp_request(&self.shared, ip);
+        }
+
+        FrameProcessingResult::Consumed
+    }
+
+    fn lookup(&mut self, ip: Ipv4Addr, data: &[u8], now: Instant) -> (Option<MacAddress>, bool) {
+        if let Some(mac) = self.cache.get(&ip, now) {
+            return (Some(mac), false);
+        }
+
+        // println!("CACHE MISS: {:?}", ip);
+
+        let (mac, send_request) = self.lookup_in_state(ip, data); 
+
+        if let Some(mac) = mac {
+            self.cache.insert(ip, mac, now);
+        }
+
+        (mac, send_request)
+    }
+
+
+    fn lookup_in_state(&self, ip: Ipv4Addr, data: &[u8]) -> (Option<MacAddress>, bool) {
         let mut send_request = false;
         let mac = self.shared.state.apply(|state| {
 
@@ -158,6 +381,8 @@ impl ARPProcessor {
                 if now - a.time < RESPONSE_TTL {
                     return Some(a.addr);
                 }
+
+                // println!("Expired: {:?} : {:?}", ip, now - a.time);
             }
 
             if entry.last_request.is_none() || now - entry.last_request.unwrap() > RETRY_INTERVAL {
@@ -179,123 +404,31 @@ impl ARPProcessor {
             None
         }).unwrap();
 
-        if let Some(mac) = mac {
-            self.send_with_mac(mac, data);
-        }
-
-        if send_request {
-            Self::send_arp_request(&self.shared, ip);
-        }
+        (mac, send_request)
     }
 
-    fn send_arp_request(shared: &Shared, target_ip: Ipv4Addr) {
+}
 
-        // TODO: Make sure we are allowed to based on the last send time.
 
-        let iface_addrs = shared.network.interface_addresses(shared.interface_index);
 
-        let local_ip = match iface_addrs.ip_v4 {
-            Some(v) => v,
-            None => return
-        };
-
-        let mut reply = vec![];
-
-        reply.extend_from_slice(EthernetHeader {
-            destination_mac: BROADCAST_MAC_ADDRESS,
-            source_mac: iface_addrs.mac_address,
-            ether_type: ARP_ETHERTYPE,
-        }.as_bytes());
-
-        let mut arp = ARPPacket::empty();
-        arp.operation = ARP_REQUEST.into();
-        arp.sender_hardware_address = iface_addrs.mac_address;
-        arp.sender_protocol_address = local_ip;
-        arp.target_protocol_address = target_ip;
-        reply.extend_from_slice(arp.as_bytes());
-
-        shared.network.send(shared.interface_index, &reply);      
+impl FrameProcessorFactory for ARPProcessorFactory {
+    fn create_processor(&self) -> Box<dyn FrameProcessor> {
+        Box::new(ARPProcessor {
+            shared: self.shared.clone(),
+        })
     }
+}
 
-    fn send_with_mac(&self, mac: MacAddress, data: &mut [u8]) {
-        let (eth_header, eth_data) = match EthernetHeader::parse(data) {
-            Some(v) => v,
-            None => return
-        };
 
-        eth_header.destination_mac = mac;
+struct ARPProcessor {
+    shared: Arc<Shared>,
+}
 
-        self.shared.network.send(self.shared.interface_index, data);
+impl FrameProcessor for ARPProcessor {
+    fn process_frame(&mut self, interface_index: usize, data: &mut [u8], now: Instant) -> FrameProcessingResult {
+        // TODO: Have this always consume all ARP format packets?
+
+        ARPProcessorFactory::process_impl(
+            &self.shared, interface_index, data).unwrap_or(FrameProcessingResult::Passthrough)
     }
-
-    fn table_insert(&self, time: Instant, ip: Ipv4Addr, mac: MacAddress) {
-        let send_queue = self.shared.state.apply(|state| {
-            // TODO: Randomly delete entries over the limit
-
-            let entry = state.cache.entry(ip).or_default();
-            entry.addr = Some(ResolvedAddress {
-                addr: mac,
-                time
-            });
-
-            entry.send_queue.split_off(0)
-        }).unwrap();
-
-        for mut frame in send_queue {
-            self.send_with_mac(mac, &mut frame.data);
-        }
-    }
-
-    fn process_impl(&self, interface_index: usize, data: &mut [u8]) -> Option<FrameProcessingResult> {
-        if interface_index != self.shared.interface_index {
-            return None;
-        }
-    
-        let (eth_header, eth_data) = EthernetHeader::parse(data)?;
-        // tODO: Just do all comparisons in network endian
-        if eth_header.ether_type != ARP_ETHERTYPE {
-            return None;
-        }
-
-        // Mainly relevant if it is for our IP address
-
-        let pkt = ARPPacket::parse(eth_data)?;
-
-        let iface_addrs = self.shared.network.interface_addresses(interface_index);
-
-        self.table_insert(Instant::now(), pkt.sender_protocol_address, pkt.sender_hardware_address);
-
-        if pkt.operation.get() == ARP_RESPONSE && pkt.target_hardware_address == iface_addrs.mac_address {
-            return Some(FrameProcessingResult::Consumed);
-        }
-
-        if (
-            pkt.operation.get() == ARP_REQUEST &&
-            iface_addrs.ip_v4.is_some() &&
-            pkt.target_protocol_address == iface_addrs.ip_v4.unwrap()
-        ) {
-            let mut reply = vec![];
-    
-            reply.extend_from_slice(EthernetHeader {
-                destination_mac: eth_header.source_mac,
-                source_mac: iface_addrs.mac_address,
-                ether_type: ARP_ETHERTYPE,
-            }.as_bytes());
-
-            let mut arp = ARPPacket::empty();
-            arp.operation = ARP_RESPONSE.into();
-            arp.sender_hardware_address = iface_addrs.mac_address;
-            arp.sender_protocol_address = iface_addrs.ip_v4.unwrap();
-            arp.target_hardware_address = pkt.sender_hardware_address;
-            arp.target_protocol_address = pkt.sender_protocol_address;
-            reply.extend_from_slice(arp.as_bytes());
-
-            self.shared.network.send(interface_index, &reply);            
-
-            return Some(FrameProcessingResult::Consumed);
-        }
-
-        None
-    }
-
 }

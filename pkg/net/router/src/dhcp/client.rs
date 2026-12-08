@@ -9,6 +9,8 @@ use crypto::random::*;
 use net_packets::*;
 
 use crate::handler::*;
+use crate::utils::*;
+use crate::addr::*;
 
 /*
 
@@ -66,6 +68,8 @@ and all the other options
 - 
 
 
+InterfaceAddressContainer
+
 */
 
 
@@ -83,6 +87,8 @@ pub struct DhcpClient {
 struct Shared {
     network: Arc<dyn NetworkController>,
     interface_index: usize,
+    vlan_id: Option<u16>,
+    interface_addrs: Arc<InterfaceAddressContainer>,
     state: SyncMutex<State>,
 }
 
@@ -151,11 +157,15 @@ impl DhcpClient {
     pub fn create(
         network: Arc<dyn NetworkController>,
         interface_index: usize,
+        interface_addrs: Arc<InterfaceAddressContainer>,
+        vlan_id: Option<u16>,
     ) -> Self {
 
         let shared = Arc::new(Shared {
             network,
             interface_index,
+            vlan_id,
+            interface_addrs,
             state: SyncMutex::default()
         });
 
@@ -187,7 +197,7 @@ impl DhcpClient {
             Stage::Init => {
                 Self::new_transaction(state);
 
-                let mac_addr = shared.network.interface_addresses(shared.interface_index).mac_address;
+                let mac_addr = shared.interface_addrs.get().mac_address;
 
                 let mut offer_req = vec![];
 
@@ -387,10 +397,10 @@ impl DhcpClient {
                 // TODO: Extract latest options.
 
                 {
-                    let mut iface_addrs = shared.network.interface_addresses(shared.interface_index);
+                    let mut iface_addrs = shared.interface_addrs.get();
                     iface_addrs.ip_v4 = Some(state.client_ip);
                     iface_addrs.gateway_v4 = Some(state.gateway);
-                    shared.network.set_interface_addresses(shared.interface_index, iface_addrs);
+                    shared.interface_addrs.set(iface_addrs);
                 }
 
                 state.lease_acked = true;
@@ -415,7 +425,7 @@ impl DhcpClient {
         broadcast: bool,
         include_server_id: bool,
     ) {
-        let mac_addr = shared.network.interface_addresses(shared.interface_index).mac_address;
+        let mac_addr = shared.interface_addrs.get().mac_address;
 
         let mut req = vec![];
 
@@ -451,15 +461,17 @@ impl DhcpClient {
     }
 
     fn send_packet(shared: &Shared, state: &mut State, data: &[u8], broadcast: bool) {
-        let mac_addr = shared.network.interface_addresses(shared.interface_index).mac_address;
+        let mac_addr = shared.interface_addrs.get().mac_address;
 
         let mut packet = vec![];
 
-        packet.extend_from_slice(EthernetHeader {
-            source_mac: mac_addr,
-            destination_mac: if broadcast { BROADCAST_MAC_ADDRESS} else { state.server_mac },
-            ether_type: IPV4_ETHERTYPE,
-        }.as_bytes());
+        serialize_ethernet_header(
+            mac_addr,
+            if broadcast { BROADCAST_MAC_ADDRESS} else { state.server_mac },
+            IPV4_ETHERTYPE,
+            shared.vlan_id,
+            &mut packet
+        );
 
         let mut ipv4 = IPv4Header::new(
             core::mem::size_of::<UDPHeader>() + data.len(),
@@ -486,13 +498,12 @@ impl DhcpClient {
         shared.network.send(shared.interface_index, &packet);
     }
 
-    fn process_impl(&self, interface_index: usize, data: &mut [u8]) -> Option<FrameProcessingResult> {
-        let (eth_header, eth_data) = EthernetHeader::parse(data)?;
-        if eth_header.ether_type != IPV4_ETHERTYPE {
-            return None;
-        }
+    fn process_impl(shared: &Shared, interface_index: usize, data: &mut [u8]) -> Option<FrameProcessingResult> {
+        let (eth_header, eth_data) = parse_ethernet_header_for_vlan(
+            data, IPV4_ETHERTYPE, shared.vlan_id
+        )?;
 
-        let iface_addrs = self.shared.network.interface_addresses(interface_index);
+        let iface_addrs = shared.interface_addrs.get();
         if (
             eth_header.destination_mac != iface_addrs.mac_address &&
             eth_header.destination_mac != BROADCAST_MAC_ADDRESS
@@ -524,10 +535,10 @@ impl DhcpClient {
 
         println!("{:?}", header);
 
-        self.shared.state.apply(|state| {
+        shared.state.apply(|state| {
 
             DhcpClient::receive_packet(
-                &self.shared,
+                shared,
                 &mut *state,
                 eth_header,
                 header,
@@ -544,9 +555,21 @@ impl DhcpClient {
 
 }
 
-impl FrameProcessor for DhcpClient {
-    fn process_frame(&self, interface_index: usize, data: &mut [u8]) -> FrameProcessingResult {
-        self.process_impl(interface_index, data).unwrap_or(FrameProcessingResult::Passthrough)
+impl FrameProcessorFactory for DhcpClient {
+    fn create_processor(&self) -> Box<dyn FrameProcessor> {
+        Box::new(DhcpClientProcessor {
+            shared: self.shared.clone()
+        })
+    }
+}
+
+struct DhcpClientProcessor {
+    shared: Arc<Shared>,
+}
+
+impl FrameProcessor for DhcpClientProcessor {
+    fn process_frame(&mut self, interface_index: usize, data: &mut [u8], now: Instant) -> FrameProcessingResult {
+        DhcpClient::process_impl(&self.shared, interface_index, data).unwrap_or(FrameProcessingResult::Passthrough)
     }
 }
 

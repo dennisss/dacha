@@ -10,3 +10,8 @@ mod macos;
 
 #[cfg(any(target_os = "windows"))]
 mod windows;
+
+#[cfg(any(target_os = "linux"))]
+mod queues;
+#[cfg(any(target_os = "linux"))]
+pub use queues::*;

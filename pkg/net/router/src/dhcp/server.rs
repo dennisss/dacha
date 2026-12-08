@@ -7,6 +7,8 @@ use executor::sync::SyncMutex;
 use net_packets::*;
 
 use crate::handler::*;
+use crate::utils::*;
+use crate::addr::*;
 
 // TODO: NEed to implement the broadcast flag.
 
@@ -32,6 +34,8 @@ pub struct DhcpServer {
 struct Shared {
     network: Arc<dyn NetworkController>,
     interface_index: usize,
+    vlan_id: Option<u16>,
+    interface_addrs: Arc<InterfaceAddressContainer>,
 
     assignable_ranges: Vec<IpRange>,
     server_ip: [u8; 4],
@@ -64,6 +68,8 @@ impl DhcpServer {
     pub fn create(
         network: Arc<dyn NetworkController>,
         interface_index: usize,
+        vlan_id: Option<u16>,
+        interface_addrs: Arc<InterfaceAddressContainer>,
         config: DhcpServerConfig
     ) -> Self {
 
@@ -74,6 +80,8 @@ impl DhcpServer {
         let shared = Arc::new(Shared {
             network,
             interface_index,
+            vlan_id,
+            interface_addrs,
             server_ip: config.server_ip,
             gateway: config.server_ip,
             dns_server: [8,8,8,8],
@@ -203,15 +211,17 @@ impl DhcpServer {
 
                 // TODO: Need to handle the broadcast flag.
                 {
-                    let mac_addr = shared.network.interface_addresses(shared.interface_index).mac_address;
+                    let mac_addr = shared.interface_addrs.get().mac_address;
 
                     let mut packet = vec![];
 
-                    packet.extend_from_slice(EthernetHeader {
-                        source_mac: mac_addr,
-                        destination_mac: ethernet.source_mac,
-                        ether_type: IPV4_ETHERTYPE,
-                    }.as_bytes());
+                    serialize_ethernet_header(
+                        mac_addr,
+                        ethernet.source_mac,
+                        IPV4_ETHERTYPE,
+                        shared.vlan_id,
+                        &mut packet
+                    );
 
                     let mut ipv4 = IPv4Header::new(
                         core::mem::size_of::<UDPHeader>() + res.len(),
@@ -380,13 +390,12 @@ impl DhcpServer {
     }
 
 
-    fn process_impl(&self, interface_index: usize, data: &mut [u8]) -> Option<FrameProcessingResult> {
-        let (eth_header, eth_data) = EthernetHeader::parse(data)?;
-        if eth_header.ether_type != IPV4_ETHERTYPE {
-            return None;
-        }
+    fn process_impl(shared: &Shared, interface_index: usize, data: &mut [u8]) -> Option<FrameProcessingResult> {
+        let (eth_header, eth_data) = parse_ethernet_header_for_vlan(
+            data, IPV4_ETHERTYPE, shared.vlan_id
+        )?;
 
-        let iface_addrs = self.shared.network.interface_addresses(interface_index);
+        let iface_addrs = shared.interface_addrs.get();
         if (
             eth_header.destination_mac != iface_addrs.mac_address &&
             eth_header.destination_mac != BROADCAST_MAC_ADDRESS
@@ -410,17 +419,17 @@ impl DhcpServer {
 
         //
 
-        println!("Packet!");
+        println!("SERVER Packet!");
 
         // TODO: Validate that we find an 'end' option
         let (header, options) = DHCPHeader::parse_with_options(udp_data)?;
 
         println!("{:?}", header);
 
-        self.shared.state.apply(|state| {
+        shared.state.apply(|state| {
 
             DhcpServer::receive_packet(
-                &self.shared,
+                shared,
                 &mut *state,
                 eth_header,
                 ipv4_header,
@@ -437,9 +446,23 @@ impl DhcpServer {
 
 }
 
-impl FrameProcessor for DhcpServer {
-    fn process_frame(&self, interface_index: usize, data: &mut [u8]) -> FrameProcessingResult {
-        self.process_impl(interface_index, data).unwrap_or(FrameProcessingResult::Passthrough)
+impl FrameProcessorFactory for DhcpServer {
+    fn create_processor(&self) -> Box<dyn FrameProcessor> {
+        Box::new(DhcpServerProcessor {
+            shared: self.shared.clone()
+        })
+    }
+}
+
+
+
+struct DhcpServerProcessor {
+    shared: Arc<Shared>
+}
+
+impl FrameProcessor for DhcpServerProcessor {
+    fn process_frame(&mut self, interface_index: usize, data: &mut [u8], now: Instant) -> FrameProcessingResult {
+        DhcpServer::process_impl(&self.shared, interface_index, data).unwrap_or(FrameProcessingResult::Passthrough)
     }
 }
 

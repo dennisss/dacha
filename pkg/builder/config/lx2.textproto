@@ -1,0 +1,22 @@
+# proto-file: pkg/builder/proto/config.proto
+# proto-message: BuildConfig
+
+platform {
+    os: LINUX
+    architecture: AArch64
+}
+
+rule_defaults {
+    [type.googleapis.com/builder.RustBinaryAttrs] {
+        compiler: CARGO
+        profile: "release"
+        target: "aarch64-unknown-linux-gnu"
+        rustflags: "-Clink-arg=-Wl,-rpath-link,/opt/dacha/lx2/rootfs/usr/lib/aarch64-linux-gnu -Clink-arg=--sysroot=/opt/dacha/lx2/rootfs -Ctarget-cpu=cortex-a72"
+        env: [
+            {
+                key: "BINDGEN_EXTRA_CLANG_ARGS_aarch64_unknown_linux_gnu"
+                value: "--sysroot=/opt/dacha/lx2/rootfs"
+            }
+        ]
+    }
+}

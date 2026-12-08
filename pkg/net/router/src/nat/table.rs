@@ -10,6 +10,8 @@ use executor_multitask::TaskResource;
 use crypto::random::RngExt;
 use net_packets::*;
 
+use crate::cache::*;
+
 
 const TCP_CONNECTION_TIMEOUT: Duration = Duration::from_secs(60*60*4);  // 4 hours.
 
@@ -19,13 +21,71 @@ const UDP_CONNECTION_TIMEOUT: Duration = Duration::from_secs(60*4);  // 4 minute
 const MAX_CONNECTIONS: usize = 10_000;
 
 
-/*
-pub struct NATTableCache {
+const CACHE_TTL: Duration = Duration::from_secs(5);
+
+
+
+pub struct RestrictedConeNATTableCache {
     table: Arc<RestrictedConeNATTable>,
 
+    internal_cache: CacheMap<(Ipv4Addr, u16, Ipv4Addr, u16), u16>,
+    external_cache: CacheMap<(u16, Ipv4Addr, u16), (Ipv4Addr, u16)>
 }
-*/
 
+// TODO: Return references instead of cloning
+macro_rules! cached_fn {
+    ($name: ident < $source:ident -> $cache:ident > ( $( $arg:ident : $t:ty ),* $(,)? ) -> Option < $ret:ty > ) => {
+
+        pub fn $name(
+            &mut self,
+            $(
+                $arg: $t,
+            )*
+            now: Instant,
+        ) -> Option<$ret> {
+            let key = ( $($arg,)* );
+            if let Some(v) = self.$cache.get(&key, now) {
+                return Some(v);
+            }
+
+            let new_value = self.$source.$name($($arg,)*);
+            if let Some(v) = new_value {
+                self.$cache.insert(key, v.clone(), now);
+                return Some(v);
+            }
+
+            None
+        }
+
+    }
+
+}
+
+impl RestrictedConeNATTableCache {
+
+    pub fn new(table: Arc<RestrictedConeNATTable>) -> Self {
+        Self {
+            table,
+            internal_cache: CacheMap::new(CACHE_TTL),
+            external_cache: CacheMap::new(CACHE_TTL),
+        }
+    }
+
+    // TODO: These can use a shared cache to some degree
+
+    cached_fn!(translate_internal < table -> internal_cache > (
+        internal_ip: Ipv4Addr,
+        internal_port: u16,
+        remote_ip: Ipv4Addr,
+        remote_port: u16
+    ) -> Option<u16>);
+
+    cached_fn!(translate_external < table -> external_cache > (
+        external_port: u16,
+        remote_ip: Ipv4Addr,
+        remote_port: u16
+    ) -> Option<(Ipv4Addr, u16)>);
+}
 
 
 /// A table for storing the mapping from an (internal device ip, port) to a

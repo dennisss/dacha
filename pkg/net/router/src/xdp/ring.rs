@@ -104,6 +104,22 @@ impl<T> XdpRing<T> {
         n
     }
 
+    pub fn pop_all<F: FnMut(T) -> ()>(&mut self, mut f: F) {
+        let producer = self.producer().read();
+        let mut consumer = self.consumer().read();
+
+        while producer != consumer {
+            let index = consumer & self.num_entries_mask;
+
+            let v = unsafe { core::ptr::read_volatile(self.entries().add(index as usize)) };
+            f(v);
+
+            consumer = consumer.wrapping_add(1);
+        }
+
+        self.consumer().write(consumer);
+    }
+
     fn entries(&mut self) -> *mut T {
         unsafe { self.memory.addr().add(self.offsets.desc as usize) as *mut T }
     }

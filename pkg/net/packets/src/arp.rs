@@ -24,6 +24,7 @@ pub const ARP_RESPONSE: u16 = 2;
 ///
 /// NOTE: For simplicity, we assume that this is always being used
 /// with IPv4 with 6 byte physical addresses.
+#[derive(Debug)]
 #[repr(packed)]
 pub struct ARPPacket {
     hardware_type: NetworkU16,

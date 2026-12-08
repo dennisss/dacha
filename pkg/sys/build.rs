@@ -10,7 +10,12 @@ fn main() {
         .header("wrapper.h")
         .rustified_enum(".*")
         // We don't care about functions.
-        .blocklist_function(".*")
+
+        // .blocklist_function(".*")
+        .allowlist_function("bpf_.*_setter")
+        .allowlist_var(".*")
+        .allowlist_type(".*")
+
         .derive_default(true)
         .parse_callbacks(Box::new(bindgen::CargoCallbacks))
         .generate()
@@ -20,4 +25,11 @@ fn main() {
     bindings
         .write_to_file(out_path.join("bindings.rs"))
         .expect("Couldn't write bindings!");
+
+
+    println!("cargo:rerun-if-changed=wrapper.c");
+    cc::Build::new()
+        .file("wrapper.c")
+        .opt_level(3)
+        .compile("wrapper");
 }

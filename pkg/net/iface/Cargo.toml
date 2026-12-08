@@ -11,6 +11,9 @@ executor = { path = "../../executor" }
 macros = { path = "../../macros" }
 libc = "0.2"
 
+[target.'cfg(target_os = "linux")'.dependencies]
+sys = { path = "../../sys" }
+
 [target.'cfg(target_os = "windows")'.dependencies]
 windows = { version = "0.58", features = [
     "Win32_Foundation",

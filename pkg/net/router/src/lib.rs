@@ -15,3 +15,6 @@ pub mod nat;
 pub mod switch;
 pub mod hugepage;
 pub mod utils;
+pub mod addr;
+pub mod cache;
+pub mod affinity;

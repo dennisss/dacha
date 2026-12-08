@@ -33,7 +33,6 @@ struct State {
 
 struct InterfaceState {
     socket: Arc<MessageSocket>,
-    addresses: InterfaceAddresses,
     processors: Arc<Vec<Arc<dyn FrameProcessor>>>
 }
 
@@ -82,18 +81,6 @@ impl NetworkController for Router {
     fn send(&self, interface_index: usize, data: &[u8]) {
         Self::send_impl(&self.shared, interface_index, data)
     }
-
-    fn interface_addresses(&self, interface_index: usize) -> InterfaceAddresses {
-        self.shared.state.apply(|s| {
-            s.interfaces[interface_index].addresses.clone()
-        }).unwrap()
-    }
-
-    fn set_interface_addresses(&self, interface_index: usize, addrs: InterfaceAddresses) {
-        self.shared.state.apply(|s| {
-            s.interfaces[interface_index].addresses = addrs;
-        }).unwrap()
-    }
 }
 
 use net_packets::*;
@@ -109,7 +96,7 @@ impl Router {
     }
     
     pub async fn add_interface(
-        &self, iface_name: &str, addresses: InterfaceAddresses
+        &self, iface_name: &str
     ) -> Result<usize> {
 
         let ifaces = net_iface::NetworkInterface::list().await?;
@@ -170,7 +157,6 @@ impl Router {
         let num = self.shared.state.apply(|s| {       
             s.interfaces.push(InterfaceState {
                 socket: socket2,
-                addresses,
                 processors: Arc::new(vec![])
             });
 
@@ -219,15 +205,26 @@ impl Router {
 
     fn handle_ethernet_frame(shared: &Shared, iface_index: usize, data: &mut [u8]) {
 
+        /*
         let processors = shared.state.apply(|s| {
             s.interfaces[iface_index].processors.clone()
         }).unwrap();
 
         for processor in processors.iter() {
-            if processor.process_frame(iface_index, data) == FrameProcessingResult::Consumed {
-                return;
+            match processor.process_frame(iface_index, data) {
+                FrameProcessingResult::Consumed => {
+                    return
+                }
+                FrameProcessingResult::Retransmit => {
+                    Self::send_impl(shared, iface_index, data);
+                    return;
+                }
+                FrameProcessingResult::Passthrough => {
+                    continue
+                }
             }
         }
+        */
 
         println!("[iface: {}] Packet dropped: {}", iface_index, common::format::format_bytes(data));
         {
@@ -348,6 +345,11 @@ impl Router {
         /*
 
         */
+
+    }
+
+    fn debug_packet(data: &[u8]) {
+
 
     }
 

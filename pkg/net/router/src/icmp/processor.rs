@@ -1,37 +1,57 @@
 use std::sync::Arc;
+use std::time::Instant;
 
 use net_packets::*;
 
 use crate::handler::*;
+use crate::addr::*;
+use crate::utils::*;
 
 
 /// Currently this mainly listens for ICMP echo requests and
 /// sends back replies.
+#[derive(Clone)]
 pub struct ICMPProcessor {
     network: Arc<dyn NetworkController>,
+    vlan_id: Option<u16>,
+    interface_addrs: Arc<InterfaceAddressContainer>
+}
+
+impl FrameProcessorFactory for ICMPProcessor {
+    fn create_processor(&self) -> Box<dyn FrameProcessor> {
+        Box::new(self.clone())
+    }
 }
 
 impl FrameProcessor for ICMPProcessor {
-    fn process_frame(&self, interface_index: usize, data: &mut [u8]) -> FrameProcessingResult {
+    fn process_frame(&mut self, interface_index: usize, data: &mut [u8], now: Instant) -> FrameProcessingResult {
         self.process_impl(interface_index, data).unwrap_or(FrameProcessingResult::Passthrough)
     }
 }
 
 impl ICMPProcessor {
 
-    pub fn create(network: Arc<dyn NetworkController>) -> Self {
+    pub fn create(
+        network: Arc<dyn NetworkController>,
+        vlan_id: Option<u16>,
+        interface_addrs: Arc<InterfaceAddressContainer>,
+    ) -> Self {
         Self {
-            network
+            network,
+            vlan_id,
+            interface_addrs
         }
     }
 
-    fn process_impl(&self, interface_index: usize, data: &mut [u8]) -> Option<FrameProcessingResult> {
-        let (eth_header, eth_data) = EthernetHeader::parse(data)?;
-        if eth_header.ether_type != IPV4_ETHERTYPE {
-            return None;
-        }
+    fn process_impl(&mut self, interface_index: usize, data: &mut [u8]) -> Option<FrameProcessingResult> {
+        let (eth_header, eth_data) = parse_ethernet_header_for_vlan(
+            data,
+            IPV4_ETHERTYPE,
+            self.vlan_id
+        )?;
 
-        let iface_addrs = self.network.interface_addresses(interface_index);
+
+        let iface_addrs = self.interface_addrs.get();
         if iface_addrs.mac_address != eth_header.destination_mac {
             return None;
         }

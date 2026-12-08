@@ -53,6 +53,15 @@ pub fn spawn<F: Future<Output = T> + Send + 'static, T: Send + 'static>(
     JoinHandle::new(task, receiver)
 }
 
+// TODO: Give a better name.
+pub fn new_thread<F: FnOnce() -> () + Send + 'static>(f: F) -> std::thread::JoinHandle<()> {
+    let executor_shared = CurrentExecutorContext::current().expect("Not running in an executor");
+    Executor::new_thread(&executor_shared, f)
+}
+
+
+
+
 /*
 Key tests:
 - Able to cancel a complex operation like an I/O

@@ -4,8 +4,10 @@ use crate::endian::*;
 use crate::checksum::*;
 use crate::ipv4::*;
 use crate::pod_functions;
+use crate::impl_port_header;
 
 
+#[derive(Debug)]
 #[repr(packed)]
 pub struct UDPHeader {
     pub source_port: NetworkU16,
@@ -18,6 +20,8 @@ pub struct UDPHeader {
     /// NOTE: This is typically computed by the NIC 
     pub checksum: NetworkU16,
 }
+
+impl_port_header!(UDPHeader);
 
 impl UDPHeader {
     pod_functions!(UDPHeader);

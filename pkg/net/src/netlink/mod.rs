@@ -386,6 +386,12 @@ pub async fn read_interfaces() -> Result<Vec<Interface>> {
             else if attr.rta_type == libc::IFLA_LINKINFO {
                 iface.virt = true;
             }
+                /*
+                IFLA_NUM_TX_QUEUES,
+                IFLA_NUM_RX_QUEUES,
+                IFLA_CARRIER,
+                */
+
             else {
 
             }

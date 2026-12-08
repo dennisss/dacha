@@ -132,6 +132,59 @@ impl<T: AsRef<[u8]>> ELF<T> {
             ..(program_header.offset as usize + program_header.file_size as usize)]
     }
 
+    pub fn section_name(&self, index: usize) -> Result<&str> {
+        let shstrtab = StringTable {
+            data: self.section_data(self.header.section_names_entry_index as usize),
+        };
+
+        let section = &self.section_headers[index];
+        let name = shstrtab.get(section.name_offset as usize)?;
+
+        Ok(name)
+    }
+
+    pub fn find_section_by_name(&self, name: &str) -> Result<Option<usize>> {
+        for (i, section) in self.section_headers.iter().enumerate() {
+            if self.section_name(i)? == name {
+                return Ok(Some(i));
+            }
+        }
+
+        Ok(None)
+    }
+
+    pub fn symbols(&self) -> Result<Vec<(String, Symbol)>> {
+        let mut all_symbols = vec![];
+
+        for (i, section) in self.section_headers.iter().enumerate() {
+            if section.typ != SHT_SYMTAB {
+                continue;
+            }
+
+            let symbol_strtab = StringTable {
+                data: self.section_data(section.link as usize),
+            };
+
+            let mut data = self.section_data(i);
+
+            while !data.is_empty() {
+                let sym = parse_next!(data, |v| Symbol::parse(v, &self.header.ident));
+                let sym_name = symbol_strtab.get(sym.name as usize)?;
+
+                all_symbols.push((sym_name.to_string(), sym));
+
+                // TODO: Implement this but only for supporting symbol types.
+                /*
+                let related_section = &self.section_headers[sym.section_index as usize];
+                let file_start_offset = related_section.offset + (sym.value - related_section.addr);
+                let file_end_offset = file_start_offset + sym.size;
+                */
+            }
+        }
+
+        Ok(all_symbols)
+    }
+
     // TODO: Consider other options for generating this:
     // https://lists.llvm.org/pipermail/llvm-dev/2016-June/100456.html
     pub fn build_id(&self) -> Result<Option<&[u8]>> {
@@ -496,7 +549,7 @@ struct StringTable<'a> {
 }
 
 impl<'a> StringTable<'a> {
-    fn get(&self, index: usize) -> Result<&str> {
+    fn get(&self, index: usize) -> Result<&'a str> {
         let s = CStr::from_bytes_until_nul(&self.data[index..])?.to_str()?;
         Ok(s)
     }

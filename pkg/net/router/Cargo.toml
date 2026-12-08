@@ -6,6 +6,8 @@ edition = "2021"
 [dependencies]
 common = { path = "../../common" }
 net = { path = "../" }
+net_iface = { path = "../iface" }
+net_packets = { path = "../packets" }
 base_util = { path = "../../base/util" }
 parsing = { path = "../../parsing" }
 regexp_macros = { path = "../../automata/regexp_macros" }
@@ -13,7 +15,12 @@ automata = { path = "../../automata" }
 crypto = { path = "../../crypto" }
 sys = { path = "../../sys" }
 executor = { path = "../../executor" }
+executor_multitask = { path = "../../executor/multitask" }
 macros = { path = "../../macros" }
 base_radix = { path = "../../base/radix" }
-libc = "0.2"
-nix = "0.21.0"
+
+[build-dependencies]
+bpf_compiler = { path = "../../sys/bpf/compiler" }
+common = { path = "../../common" }
+file = { path = "../../file" }
+macros = { path = "../../macros" }

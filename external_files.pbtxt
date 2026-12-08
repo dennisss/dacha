@@ -3525,6 +3525,11 @@ files: [
         sha256_sum: "6d7f156bc0528c8a6a3157009543798779427d4e5194b741361c70fa69322d61"
     },
     {
+        path: "third_party/snapmagic/U77A16182001/U77A16182001.step"
+        size: 1204685
+        sha256_sum: "e04105d752b0156500d74c1d9996274e404440cbe49ba9151c9e5039ccf74b59"
+    },
+    {
         path: "third_party/snapmagic/USB5744_2G/USB5744_2G.step"
         size: 1379610
         sha256_sum: "25d2309b12cbe98654190ba0ba2668881565697a0b99b177f13b8e0a7dfeaa98"
@@ -3618,6 +3623,11 @@ files: [
         path: "third_party/ultralibrarian/molex_microfit_2x2/430450423.stl"
         size: 49284
         sha256_sum: "ba92634b565747eaf6b130dcd6dce2a495f761375781ae3e8c08c453d5a7ef47"
+    },
+    {
+        path: "third_party/ultralibrarian/wurth_we_xhmi/STP_WE-XHMI-4030+(rev1).stp"
+        size: 148110
+        sha256_sum: "5864c945e86cb4f8fdb6bcfafc8a332116299feea3630a8aba1557e8bce9a0fc"
     },
     {
         path: "third_party/voron_0/better_guidler/848709-voron-v0-0-02-v02-improved-guidler-27b05244-b2f2-43a1-97c9-f4d2a1c4d633.pdf"

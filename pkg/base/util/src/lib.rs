@@ -216,7 +216,7 @@ macro_rules! tup {
 macro_rules! enum_def {
     // Special case for enums which represent string values.
     // These can't be cast to ordinal values.
-    ($(#[$meta:meta])* $name:ident str => $( $case:ident = $val:expr ),*) => {
+    ($(#[$meta:meta])* $name:ident str => $( $case:ident = $val:expr ),* $(,)?) => {
         $(#[$meta])*
         #[derive(Clone, Copy, Debug)]
         #[repr(u32)]
@@ -263,7 +263,7 @@ macro_rules! enum_def {
             }
         }
     };
-    ($(#[$meta:meta])* $name:ident $t:ty => $( $case:ident = $val:expr ),*) => {
+    ($(#[$meta:meta])* $name:ident $t:ty => $( $case:ident = $val:expr ),* $(,)?) => {
         $(#[$meta])*
     	#[derive(Clone, Copy, Debug)]
 		pub enum $name {
@@ -314,7 +314,7 @@ macro_rules! enum_def {
 #[macro_export]
 macro_rules! enum_def_with_unknown {
     // TODO: Derive a smarter hash
-    ($(#[$meta:meta])* $name:ident $t:ty => $( $case:ident = $val:expr ),*) => {
+    ($(#[$meta:meta])* $name:ident $t:ty => $( $case:ident = $val:expr ),* $(,)?) => {
         $(#[$meta])*
         #[derive(Clone, Copy, Debug)]
 		pub enum $name {
@@ -369,7 +369,7 @@ macro_rules! enum_def_with_unknown {
 /// TODO: Deduplicate this everywhere.
 #[macro_export]
 macro_rules! define_transparent_enum {
-    ($struct:ident $t:ty { $($name:ident = $value:expr),* }) => {
+    ($struct:ident $t:ty { $($name:ident = $value:expr),* $(,)? }) => {
         #[derive(Clone, Copy, PartialEq, Eq)]
         #[repr(transparent)]
         pub struct $struct {

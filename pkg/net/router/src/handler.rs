@@ -1,12 +1,10 @@
 use std::sync::Arc;
+use std::time::Instant;
 
 use net_packets::{MacAddress, Ipv4Addr};
 
 
 pub trait NetworkController: Send + Sync + 'static {
-    fn interface_addresses(&self, interface_index: usize) -> InterfaceAddresses;
-
-    fn set_interface_addresses(&self, interface_index: usize, addrs: InterfaceAddresses);
 
     /// Enqueues a network packet to be transmitted.
     fn send(&self, interface_index: usize, data: &[u8]);
@@ -23,9 +21,23 @@ pub struct InterfaceAddresses {
 }
 
 
-// TODO: PRobably rename to a frame processor.
+pub trait FrameProcessorFactory: Send + Sync + 'static {
+    /// Creates a single FrameProcessor
+    /// (each FrameProcessor instance will be pinned to one thread)
+    fn create_processor(&self) -> Box<dyn FrameProcessor>;
+}
+
 pub trait FrameProcessor: Send + Sync + 'static {
-    fn process_frame(&self, interface_index: usize, data: &mut [u8]) -> FrameProcessingResult;
+    /// This will be called before a batch of frames is processed so that
+    /// processors can cache any shared data.
+    fn start_frame_batch(&mut self) {}
+
+    fn process_frame(
+        &mut self,
+        interface_index: usize,
+        data: &mut [u8],
+        now: Instant,
+    ) -> FrameProcessingResult;
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
