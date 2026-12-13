@@ -43,18 +43,22 @@ struct Node {
     /// - next_nodes[0] is the lowest level (contains all nodes).
     /// - next_nodes[len-1] is the highest level (has few nodes)
     ///
-    /// TODO: Use AtomicArcs here to avoid any locking requirements.
+    /// TODO: Use a fixed length array.
     next_nodes: Vec<AtomicArc<Node>>,
 }
 
 impl SkipListMemtable {
     pub fn new(comparator: Arc<dyn KeyComparator>) -> Self {
+        let mut next_nodes = vec![];
+        next_nodes.reserve_exact(HEIGHT);
+        next_nodes.resize_with(HEIGHT, || AtomicArc::default());
+
         Self {
             comparator,
             first_node: Arc::new(Node {
                 key: Bytes::new(),
                 value: Bytes::new(),
-                next_nodes: vec![AtomicArc::default(); HEIGHT],
+                next_nodes,
             }),
             writer_lock: AsyncMutex::new(WriterState {
                 rng: MersenneTwisterRng::mt19937(),
@@ -100,17 +104,17 @@ impl SkipListMemtable {
             // TODO: We can probably reduce the number of Arc clones that happen in this
             // loop.
 
-            let next_node = current_node.next_nodes[current_level].clone();
+            let next_node = current_node.next_nodes[current_level].load();
 
-            if let Some(next_node) = next_node.load() {
+            if let Some(ref next_node) = next_node {
                 if self.comparator.compare(&key[..], &next_node.key).is_ge() {
-                    current_node = next_node;
+                    current_node = next_node.clone();
                     continue;
                 }
             }
 
             if current_level <= new_level {
-                next_nodes[current_level] = next_node;
+                next_nodes[current_level] = next_node.into();
                 prev_nodes.push(current_node.clone());
             }
 
