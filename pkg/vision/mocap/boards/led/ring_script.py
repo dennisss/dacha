@@ -13,7 +13,7 @@ import os
 import math
 import pcbnew
 
-BOARD_PATH = 'pkg/vision/mocap/boards/led/latest/board-latest.kicad_pcb'
+BOARD_PATH = 'pkg/vision/mocap/boards/led/r7_wide/board-latest.kicad_pcb'
 
 def place_components_external(start_index, radius_mm, start_orientation, start_angle = 90, angle_sign = 1):
     # --- Configuration ---
@@ -158,7 +158,7 @@ def replicate_layout():
 
         # Process Zones
         for source_zone in source_zones:
-            new_zone = source_zone.Duplicate()
+            new_zone = source_zone.Duplicate(False).Cast()
             new_zone.SetNetCode(target_net_code)
             new_zone.Rotate(center_point, rotation_angle)
             
@@ -183,7 +183,7 @@ def remove_silkscreen():
     # --- Configuration ---
     ref_prefix = "D"
     start_index = 1
-    end_index = 24  # D1 to D24 inclusive
+    end_index = 27  # D1 to D24 inclusive
     
     # --- Setup ---
     board = pcbnew.LoadBoard(BOARD_PATH)
@@ -229,12 +229,12 @@ def remove_silkscreen():
     board.Save(BOARD_PATH)
 
 if __name__ == "__main__":
-    place_components_external(
-        start_index = 1, radius_mm = 10,
-        start_orientation = -90 - (360 / 12),
-        start_angle = 90 + (360 / 12),
-        angle_sign = -1
-    )
+    # place_components_external(
+    #     start_index = 1, radius_mm = 10,
+    #     start_orientation = -90 - (360 / 12),
+    #     start_angle = 90 + (360 / 12),
+    #     angle_sign = -1
+    # )
     # place_components_external(
     #     start_index = 13,
     #     radius_mm = 16,
@@ -307,8 +307,8 @@ if __name__ == "__main__":
         board.Save(BOARD_PATH)
         print(f"Done placing new LED ring!")
 
-    # place_new_led_ring()
+    place_new_led_ring()
 
     replicate_layout()
 
-    # remove_silkscreen()
+    remove_silkscreen()

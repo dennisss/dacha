@@ -16,7 +16,9 @@ Specific Models:
 
 - What I currently use: CM5002016 / SC1558 (cheapest CM5 with eMMC)
     - Cheapest CM5 Lite (no eMMC): CM5002000 / SC1556
-- Cheapest CM4: CM4001000
+- Cheapest CM4: SC0695 / CM4001000
+    - SC0691 / CM4101000 : With WiFi
+
 
 **Compute Modules Comparison**
 

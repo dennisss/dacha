@@ -18,10 +18,10 @@ General factors to consider for LED solution:
     - Smaller values are better.
     - A small value means that most of the power is focused on wavelengths close to the centroid wavelength.
     - Too large of a value means that less crisp images and probably more light filtered by the Lens bandpass filter.
-    - You can also just good at the wavelength `λ` (on the x axis) vs transmission % (on the y axis) graph in the datasheet. Ideally all the area under the curve is in the region transmitted by your band pass filter.
+    - You can also just look at the wavelength `λ` (on the x axis) vs transmission % (on the y axis) graph in the datasheet. Ideally all the area under the curve is in the region transmitted by your band pass filter.
 - Viewing Angle
     - Usually this is measured as the full angle from one side of the lens to the opposite where the start and end points are at 50% of the peak intensity of the LED.
-    - Light intensity decreased (roughly linearly) with the angle to the LED center ray.
+    - Light intensity decreases (roughly linearly) with the angle to the LED center ray.
     - So if the viewing angle matches the DFOV (diagonal FOV) of the lens, then the corners of the image will be 50% dimmer than the center.
     - Pick the LED viewing angle to be '~1.5 x DFOV of the lens'.
         - This will give ~75% dimness at corners compared to the center pixel.
@@ -166,11 +166,11 @@ Use 'capped' vias when ordering the PCBs (R6+ board revisions)
 
 You can follow the same general pattern as described in the [compute board assembly](../compute/index.md) except the recommended pattern is:
 
-- Solder the side with the LEDs
+- Solder the side with the LEDs first
 - Solder the other side (no need to exclude the inductor)
 - Install through hole components.
 
-After electronics assembly, use some `DOW 3145` RTV adhesive under the electrolytic capacitor to hold it down (you will need to clamp it for 12 hours to cure). DO NOT USE hot glue since it tends to fall off quickly.
+After electronics assembly, use some `DOW 3145` RTV adhesive under the electrolytic capacitor to hold it down (you will need to clamp it for at least 12 hours to cure, 24 hours recommended). DO NOT USE hot glue since it tends to fall off quickly.
 
 ## Heatsink
 
@@ -215,6 +215,7 @@ For the R2 heatsink:
 ## Thermal Paste Stencil
 
 - Stencil is 4 mil thick mylar
+    - 100% speed, 40% power, 60% current, 1 pass on a 40/50W C02 laser cutter
 - Target 2 mil final thickness after the paste is compressed
 - So the stencil is designed for ~50% area fill
 - The hexagons are designed with a 3.7mm inner diameter
@@ -250,9 +251,10 @@ For the R2 heatsink:
     - Now requires getting capped vias during PCB manufacturing
     - Uses `R1` or `R2` Heatsink
     - Uses `R2` case
-- `R7`/latest
+- `R7`
     - Move label to front of board
     - Unmask the bottom side of IC vias (doesn't really matter since we cap the vias but good for ensuring the standard IC footprint is correct)
+    - Adding bleed resistor to discharge the bulk capacitor.
 
 Note: All vias under LEDs are intentionally masked so that the heatsink can't electrically arc to the LEDs (tenting is not reliable since solder paste has a way of getting through holes).
 

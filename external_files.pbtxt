@@ -2055,6 +2055,11 @@ files: [
         sha256_sum: "a517e129134b72fdc522769c9f50d16b8608ce28b9332cae52b63e4710c5b454"
     },
     {
+        path: "pkg/media/camera/boards/camera_ar0234/r4/plot.zip"
+        size: 91876
+        sha256_sum: "de597290312ffcf5a1e277ea593f450791f7f4b48faf736f7546e1ab59ddfae6"
+    },
+    {
         path: "pkg/media/camera/boards/camera_ffc/latest/plot.zip"
         size: 3523
         sha256_sum: "b8e65d42be942bd0f2cbfd6f380c8f9321452fa855245f79f8fa278f281b1a10"
@@ -2563,6 +2568,16 @@ files: [
         path: "pkg/vision/mocap/boards/led/r6/plot.zip"
         size: 155920
         sha256_sum: "18153587aa8f0667d2f1db829b5bcfd1f70aefb3584b6b632afb51981fa756cc"
+    },
+    {
+        path: "pkg/vision/mocap/boards/led/r7/plot.zip"
+        size: 191259
+        sha256_sum: "4eb1b83f4f592038181d647d2d61d49547939bb4ba7157fcc2afc0036e653c83"
+    },
+    {
+        path: "pkg/vision/mocap/boards/led/r7_wide/plot.zip"
+        size: 184856
+        sha256_sum: "99e65b9361423ed4f5094acf343148a3ed928a3f791eb6b7b3317ad4f2429dc1"
     },
     {
         path: "pkg/vision/mocap/boards/legacy/pi_mocap/board-r1/plot/board-latest-B_Cu.gbl"

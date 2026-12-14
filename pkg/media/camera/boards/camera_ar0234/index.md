@@ -60,6 +60,9 @@ Please read all the instructions BEFORE you start doing stuff:
 - 10uF 10V 0603 Capacitor
     - https://www.digikey.com/en/products/detail/samsung-electro-mechanics/CL10A106KP8NNNC/3886850
 
+- 600 ohm ferrite bead
+    - https://www.digikey.com/en/products/detail/murata-electronics/BLM18AG601SN1D/584225
+
 
 ## [Flashing](#flashing)
 
@@ -163,3 +166,15 @@ Then we have a standalone testing board whos job is to verify that there are sig
             - TLV75512PDYDR
                 - This has an exposed pad.
             - https://www.ti.com/lit/ds/symlink/tlv755p.pdf?ts=1711517340379&ref_url=https%253A%252F%252Fwww.ti.com.cn%252Fproduct%252Fcn%252FTLV755P
+
+## Change Log
+
+- `R1`
+    - Works
+- `R2`
+    - Minor component layout improvements
+- `R3`
+    - Adding explicit ferrite power filtering to isolate analog / digital power.
+    - Less coupling between analog and digital supplies in the layout.
+- `R4`
+    - Add alignment holes for lens holders.
