@@ -42579,7 +42579,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "0.1uF"
+		(property "Value" "0.1uF 16V"
 			(at 0 -1.16 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -42785,7 +42785,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "10K"
+		(property "Value" "10K 1%"
 			(at 0 -1.43 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -44021,7 +44021,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "150pF COG"
+		(property "Value" "150pF COG 25V"
 			(at 0 -1.43 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -46363,7 +46363,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "0.1uF"
+		(property "Value" "0.1uF 50V"
 			(at 0 -1.68 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -47589,7 +47589,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "10K"
+		(property "Value" "10K 1%"
 			(at 0 -1.43 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -49031,7 +49031,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "22nF"
+		(property "Value" "22nF 16V"
 			(at 0 -1.16 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -49490,7 +49490,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "47uF"
+		(property "Value" "47uF 16V"
 			(at 0 -2.3 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -50398,7 +50398,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "0.1uF"
+		(property "Value" "0.1uF 16V"
 			(at 0 -1.16 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -52169,7 +52169,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "47uF"
+		(property "Value" "47uF 16V"
 			(at 0 -2.3 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -53081,7 +53081,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "0.1uF"
+		(property "Value" "0.1uF 16V"
 			(at 0 -1.16 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -53287,7 +53287,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "15uF"
+		(property "Value" "15uF 50V"
 			(at 0 -1.68 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -53493,7 +53493,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "45.3K"
+		(property "Value" "45.3K 1%"
 			(at 0 -1.43 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -54577,7 +54577,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "45.3K"
+		(property "Value" "45.3K 1%"
 			(at 0 -1.43 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -57147,7 +57147,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "10K"
+		(property "Value" "10K 1%"
 			(at 0 -1.43 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -61291,7 +61291,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "45.3K"
+		(property "Value" "45.3K 1%"
 			(at 0 -1.43 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -62104,7 +62104,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "22nF"
+		(property "Value" "22nF 16V"
 			(at 0 -1.16 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -62310,7 +62310,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "220 ohm FB"
+		(property "Value" "220 ohm"
 			(at 0 -1.43 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -64240,7 +64240,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "22nF"
+		(property "Value" "22nF 16V"
 			(at 0 -1.16 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -64858,7 +64858,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "45.3K"
+		(property "Value" "45.3K 1%"
 			(at 0 -1.43 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -68530,7 +68530,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "0.1uF"
+		(property "Value" "0.1uF 50V"
 			(at 0 -1.68 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -68736,7 +68736,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "0.1uF"
+		(property "Value" "0.1uF 50V"
 			(at 0 -1.68 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -68942,7 +68942,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "150pF COG"
+		(property "Value" "150pF COG 25V"
 			(at 0 -1.43 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -71054,7 +71054,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "15uF"
+		(property "Value" "15uF 50V"
 			(at 0 -1.68 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -71466,7 +71466,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "47uF"
+		(property "Value" "47uF 16V"
 			(at 0 -2.3 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -71962,7 +71962,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "0.1uF"
+		(property "Value" "0.1uF 50V"
 			(at 0 -1.68 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -72168,7 +72168,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "150pF COG"
+		(property "Value" "150pF COG 25V"
 			(at 0 -1.43 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -72580,7 +72580,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "0.1uF"
+		(property "Value" "0.1uF 16V"
 			(at 0 -1.16 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -73198,7 +73198,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "47uF"
+		(property "Value" "47uF 16V"
 			(at 0 -2.3 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -73610,7 +73610,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "220 ohm FB"
+		(property "Value" "220 ohm"
 			(at 0 -1.43 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -74275,7 +74275,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "150pF COG"
+		(property "Value" "150pF COG 25V"
 			(at 0 -1.43 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -74991,7 +74991,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "15uF"
+		(property "Value" "15uF 50V"
 			(at 0 -1.68 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -77733,7 +77733,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "22nF"
+		(property "Value" "22nF 16V"
 			(at 0 -1.16 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -80209,7 +80209,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "45.3K"
+		(property "Value" "45.3K 1%"
 			(at 0 -1.43 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -82464,7 +82464,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "15uF"
+		(property "Value" "15uF 50V"
 			(at 0 -1.68 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -84720,7 +84720,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "220 ohm FB"
+		(property "Value" "220 ohm"
 			(at 0 -1.43 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -84926,7 +84926,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "10K"
+		(property "Value" "10K 1%"
 			(at 0 -1.43 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -85230,7 +85230,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "22nF"
+		(property "Value" "22nF 16V"
 			(at 0 -1.16 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -85436,7 +85436,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "45.3K"
+		(property "Value" "45.3K 1%"
 			(at 0 -1.43 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -85642,7 +85642,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "22nF"
+		(property "Value" "22nF 16V"
 			(at 0 -1.16 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -87290,7 +87290,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "0.1uF"
+		(property "Value" "0.1uF 50V"
 			(at 0 -1.68 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -88221,7 +88221,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "45.3K"
+		(property "Value" "45.3K 1%"
 			(at 0 -1.43 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -90767,7 +90767,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "47uF"
+		(property "Value" "47uF 16V"
 			(at 0 -2.3 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -91591,7 +91591,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "10K"
+		(property "Value" "10K 1%"
 			(at 0 -1.43 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -93521,7 +93521,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "22nF"
+		(property "Value" "22nF 16V"
 			(at 0 -1.16 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -94551,7 +94551,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "150pF COG"
+		(property "Value" "150pF COG 25V"
 			(at 0 -1.43 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -95588,7 +95588,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "0.1uF"
+		(property "Value" "0.1uF 16V"
 			(at 0 -1.16 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -96618,7 +96618,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "47uF"
+		(property "Value" "47uF 16V"
 			(at 0 -2.3 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -97128,7 +97128,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "150pF COG"
+		(property "Value" "150pF COG 25V"
 			(at 0 -1.43 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -98050,7 +98050,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "47uF"
+		(property "Value" "47uF 16V"
 			(at 0 -2.3 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -98256,7 +98256,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "45.3K"
+		(property "Value" "45.3K 1%"
 			(at 0 -1.43 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -100588,7 +100588,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "0.1uF"
+		(property "Value" "0.1uF 50V"
 			(at 0 -1.68 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -100794,7 +100794,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "22nF"
+		(property "Value" "22nF 16V"
 			(at 0 -1.16 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -101000,7 +101000,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "15uF"
+		(property "Value" "15uF 50V"
 			(at 0 -1.68 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -101412,7 +101412,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "0.1uF"
+		(property "Value" "0.1uF 16V"
 			(at 0 -1.16 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -102746,7 +102746,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "150pF COG"
+		(property "Value" "150pF COG 25V"
 			(at 0 -1.43 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -105086,7 +105086,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "15uF"
+		(property "Value" "15uF 50V"
 			(at 0 -1.68 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -105957,7 +105957,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "0.1uF"
+		(property "Value" "0.1uF 50V"
 			(at 0 -1.68 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -107835,7 +107835,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "15uF"
+		(property "Value" "15uF 50V"
 			(at 0 -1.68 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -108247,7 +108247,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "0.1uF"
+		(property "Value" "0.1uF 50V"
 			(at 0 -1.68 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -109530,7 +109530,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "47uF"
+		(property "Value" "47uF 16V"
 			(at 0 -2.3 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -110972,7 +110972,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "150pF COG"
+		(property "Value" "150pF COG 25V"
 			(at 0 -1.43 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -111796,7 +111796,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "10K"
+		(property "Value" "10K 1%"
 			(at 0 -1.43 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -112002,7 +112002,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "15uF"
+		(property "Value" "15uF 50V"
 			(at 0 -1.68 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -112414,7 +112414,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "0.1uF"
+		(property "Value" "0.1uF 16V"
 			(at 0 -1.16 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -112873,7 +112873,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "10K"
+		(property "Value" "10K 1%"
 			(at 0 -1.43 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -113079,7 +113079,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "10K"
+		(property "Value" "10K 1%"
 			(at 0 -1.43 90)
 			(layer "B.Fab")
 			(hide yes)
@@ -113491,7 +113491,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "0.1uF"
+		(property "Value" "0.1uF 16V"
 			(at 0 -1.16 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -116505,6 +116505,18 @@
 				(thickness 0.1)
 			)
 			(justify left bottom mirror)
+		)
+	)
+	(gr_text "TODO: Need more thermal vias for the 2.5V LDO (GND/NC tied to ground plane)"
+		(at 106 87 0)
+		(layer "Dwgs.User")
+		(uuid "39824a39-88ed-4a2c-8a6f-f0117e2c1b68")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+			(justify left bottom)
 		)
 	)
 	(gr_text "TODO: Ground all the M.2 mounting holes."

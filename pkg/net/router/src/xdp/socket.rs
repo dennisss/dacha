@@ -280,3 +280,7 @@ fn serialize_cstruct<'a, T>(input: &'a T) -> &'a [u8] {
     unsafe { core::slice::from_raw_parts(core::mem::transmute::<_, *const u8>(input), size) }
 }
 
+fn serialize_cstruct_mut<'a, T>(input: &'a mut T) -> &'a mut [u8] {
+    let size = core::mem::size_of::<T>();
+    unsafe { core::slice::from_raw_parts_mut(core::mem::transmute::<_, *mut u8>(input), size) }
+}

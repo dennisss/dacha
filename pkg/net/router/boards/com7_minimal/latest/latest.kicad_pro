@@ -771,16 +771,16 @@
       {
         "filename": "latest.kicad_sch",
         "name": "latest",
-        "uuid": "00000000-0000-0000-0000-000000000000"
+        "uuid": "f43c29e2-8156-4624-8fbe-476465f84b84"
       }
     ],
-    "used_designators": "",
+    "used_designators": "U30,R96-97,C8,C46,C55,#PWR141-142,#PWR148-150,#PWR154",
     "variants": []
   },
   "sheets": [
     [
       "f43c29e2-8156-4624-8fbe-476465f84b84",
-      "Root"
+      "latest"
     ],
     [
       "64aa5af4-23b3-4ba0-b74f-c8973bfbe15b",
