@@ -229,25 +229,41 @@ impl CameraResolver {
             let iface_name = first_unconfigured_iface
                 .ok_or_else(|| err_msg("Could not find any unconfigured interface"))?;
 
+            // NOTE: "nmcli -t -f NAME,device connection show" will not show the device if
+            // a connection is not connected (e.g. cable is disconnected) so we need to inspect
+            // each connection in depth.
             {
-                let show_output = command_args!(
-                    "nmcli -t -f NAME,device connection show"
+                let list_output = command_args!(
+                    "nmcli -t -f UUID connection show"
                 ).output()?;
 
-                if !show_output.status.success() {
+                if !list_output.status.success() {
                     return Err(err_msg("Failed to contact NetworkManager"));
                 }
 
-                let s = std::str::from_utf8(&show_output.stdout)?;
+                let s = std::str::from_utf8(&list_output.stdout)?;
 
-                for line in s.lines() {
-                    let line = line.trim();
-                    if line.is_empty() {
+                for uuid in s.lines() {
+                    let uuid = uuid.trim();
+                    if uuid.is_empty() {
                         continue;
                     }
 
-                    let (name, dev) = line.split_once(":")
+                    let show_output = command_args!(
+                        "nmcli -t -g connection.id,connection.interface-name connection show {uuid}"
+                    ).output()?;
+
+                    if !show_output.status.success() {
+                        return Err(err_msg("Failed to contact NetworkManager"));
+                    }
+
+                    let s = std::str::from_utf8(&show_output.stdout)?;
+
+                    let (name, dev) = s.trim().split_once("\n")
                         .ok_or_else(|| err_msg("Invalid NetworkManager output"))?;
+
+                    let name = name.trim();
+                    let dev = dev.trim();
                     
                     if dev == iface_name {
                         return Err(format_err!("Interface '{}' is already configured under connection '{}'. Waiting to get an IP...", iface_name, name));
