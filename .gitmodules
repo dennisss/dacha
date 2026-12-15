@@ -58,3 +58,6 @@
 [submodule "third_party/rpi/usbboot"]
 	path = third_party/rpi/usbboot
 	url = git@github.com:raspberrypi/usbboot.git
+[submodule "third_party/stm/vd1943-linux-driver"]
+	path = third_party/stm/vd1943-linux-driver
+	url = git@github.com:dennisss/vd1943-linux-driver.git
