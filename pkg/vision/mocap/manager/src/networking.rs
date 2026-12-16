@@ -224,55 +224,16 @@ impl CameraResolver {
         }
 
         // Trying to setup the interface.
+        //
+        // NOTE: 'nmcli connection show' only reports a device for ACTIVE
+        // connections, so while the link is down (cable unplugged, switch power
+        // cycled, ...) an existing 'mocap' profile looks unused. It must be re-used
+        // instead of adding another identical profile on every retry.
         #[cfg(target_os = "linux")]
         {
             let iface_name = first_unconfigured_iface
                 .ok_or_else(|| err_msg("Could not find any unconfigured interface"))?;
-
-            {
-                let show_output = command_args!(
-                    "nmcli -t -f NAME,device connection show"
-                ).output()?;
-
-                if !show_output.status.success() {
-                    return Err(err_msg("Failed to contact NetworkManager"));
-                }
-
-                let s = std::str::from_utf8(&show_output.stdout)?;
-
-                for line in s.lines() {
-                    let line = line.trim();
-                    if line.is_empty() {
-                        continue;
-                    }
-
-                    let (name, dev) = line.split_once(":")
-                        .ok_or_else(|| err_msg("Invalid NetworkManager output"))?;
-                    
-                    if dev == iface_name {
-                        return Err(format_err!("Interface '{}' is already configured under connection '{}'. Waiting to get an IP...", iface_name, name));
-                    }
-                }
-
-            }
-
-            println!("Newly configuring iface {} for link local addressing...", iface_name);
-
-            let status = command_args!(
-                "
-                nmcli connection add type ethernet
-                    con-name mocap
-                    ifname {&iface_name}
-                    ipv4.method link-local
-                    ipv6.method link-local
-                "
-                ).status()?;
-            if !status.success() {
-                return Err(format_err!("Failed to configure {} in NetworkManager", iface_name));
-            }
-
-            // We can't immediately return since network manager takes some time to setup the IP.
-            return Err(format_err!("Configured '{}'. Waiting for connection...", iface_name));
+            return Err(linux_nm::ensure_link_local_profile(&iface_name));
         }
 
         Err(err_msg("Failed to find an appropriate ethernet interface"))
@@ -363,4 +324,201 @@ pub async fn read_camera_file(stub: &SupervisorStub, path: &str) -> Result<Vec<u
     res.finish().await?;
 
     Ok(out)
+}
+
+
+#[cfg(target_os = "linux")]
+mod linux_nm {
+    use std::process::Command;
+    use std::sync::Mutex;
+    use std::time::{Duration, Instant};
+
+    use common::errors::*;
+
+    /// Name of the NetworkManager profile owned by the mocap app.
+    const PROFILE_NAME: &str = "mocap";
+
+    /// Minimum time between two 'nmcli connection up' attempts.
+    const ACTIVATE_INTERVAL: Duration = Duration::from_secs(20);
+
+    static LAST_ACTIVATE: Mutex<Option<Instant>> = Mutex::new(None);
+
+    struct Profile {
+        name: String,
+        uuid: String,
+        device: String,
+    }
+
+    /// Splits one line of 'nmcli -t' output. Values escape ':' as '\:'.
+    fn split_terse(line: &str) -> Vec<String> {
+        let mut out = vec![];
+        let mut cur = String::new();
+        let mut chars = line.chars();
+        while let Some(c) = chars.next() {
+            match c {
+                '\\' => {
+                    if let Some(n) = chars.next() {
+                        cur.push(n);
+                    }
+                }
+                ':' => out.push(std::mem::take(&mut cur)),
+                _ => cur.push(c),
+            }
+        }
+        out.push(cur);
+        out
+    }
+
+    fn nmcli(args: &[&str]) -> Result<String> {
+        let output = Command::new("nmcli").args(args).output()
+            .map_err(|e| format_err!("Failed to run nmcli (is NetworkManager installed?): {}", e))?;
+        if !output.status.success() {
+            return Err(format_err!(
+                "nmcli {:?} failed: {}",
+                args,
+                String::from_utf8_lossy(&output.stderr).trim()
+            ));
+        }
+        Ok(String::from_utf8_lossy(&output.stdout).to_string())
+    }
+
+    fn list_profiles() -> Result<Vec<Profile>> {
+        let out = nmcli(&["-t", "-f", "NAME,UUID,TYPE,DEVICE", "connection", "show"])
+            .map_err(|_| err_msg("Failed to contact NetworkManager"))?;
+        let mut profiles = vec![];
+        for line in out.lines() {
+            let line = line.trim();
+            if line.is_empty() {
+                continue;
+            }
+            let parts = split_terse(line);
+            if parts.len() < 4 {
+                return Err(err_msg("Invalid NetworkManager output"));
+            }
+            if parts[2] != "802-3-ethernet" {
+                continue;
+            }
+            profiles.push(Profile {
+                name: parts[0].clone(),
+                uuid: parts[1].clone(),
+                device: parts[3].clone(),
+            });
+        }
+        Ok(profiles)
+    }
+
+    /// Interface a profile is bound to ('' = any interface).
+    fn profile_iface(uuid: &str) -> String {
+        nmcli(&["-g", "connection.interface-name", "connection", "show", uuid])
+            .map(|s| s.trim().to_string())
+            .unwrap_or_default()
+    }
+
+    fn has_carrier(iface: &str) -> bool {
+        std::fs::read_to_string(format!("/sys/class/net/{}/carrier", iface))
+            .map(|s| s.trim() == "1")
+            .unwrap_or(false)
+    }
+
+    /// Makes sure exactly one link-local 'mocap' profile exists for the
+    /// interface and that it is being activated. Always returns the status to
+    /// report (the caller retries until the interface has a 169.254.x.x address).
+    pub fn ensure_link_local_profile(iface_name: &str) -> Error {
+        match ensure_inner(iface_name) {
+            Ok(msg) => err_msg(msg),
+            Err(e) => e,
+        }
+    }
+
+    fn ensure_inner(iface_name: &str) -> Result<String> {
+        if !has_carrier(iface_name) {
+            return Ok(format!(
+                "Interface '{}' has no link (check the cable / camera switch power). Waiting...",
+                iface_name
+            ));
+        }
+
+        let profiles = list_profiles()?;
+
+        // Something else is already active on this interface (e.g. a user profile).
+        if let Some(active) = profiles.iter().find(|p| p.device == iface_name) {
+            return Ok(format!(
+                "Interface '{}' is already configured under connection '{}'. Waiting to get an IP...",
+                iface_name, active.name
+            ));
+        }
+
+        // Existing mocap profiles for this interface (or unbound ones).
+        let mut ours = vec![];
+        for p in profiles.iter().filter(|p| p.name == PROFILE_NAME) {
+            let bound = profile_iface(&p.uuid);
+            if bound.is_empty() || bound == iface_name {
+                ours.push(p);
+            }
+        }
+
+        if let Some(keep) = ours.first() {
+            // Clean up duplicates created by older versions of this software.
+            let mut removed = 0;
+            for dup in ours.iter().skip(1) {
+                if dup.device.is_empty() && nmcli(&["connection", "delete", "uuid", &dup.uuid]).is_ok() {
+                    removed += 1;
+                }
+            }
+            if removed > 0 {
+                println!("Removed {} duplicate '{}' NetworkManager profiles", removed, PROFILE_NAME);
+            }
+
+            {
+                let mut last = LAST_ACTIVATE.lock().unwrap();
+                if let Some(t) = *last {
+                    if t.elapsed() < ACTIVATE_INTERVAL {
+                        return Ok(format!(
+                            "Waiting for '{}' on '{}' to get a link-local IP...", PROFILE_NAME, iface_name
+                        ));
+                    }
+                }
+                *last = Some(Instant::now());
+            }
+
+            // Make sure the profile is bound to the interface, autoconnects and is link-local only.
+            let _ = nmcli(&[
+                "connection", "modify", "uuid", &keep.uuid,
+                "connection.interface-name", iface_name,
+                "connection.autoconnect", "yes",
+                "ipv4.method", "link-local",
+                "ipv6.method", "link-local",
+            ]);
+            println!("Activating existing '{}' profile on {}...", PROFILE_NAME, iface_name);
+            if let Err(e) = nmcli(&["connection", "up", "uuid", &keep.uuid, "ifname", iface_name]) {
+                return Ok(format!("Activating '{}' on '{}' failed ({}). Retrying...", PROFILE_NAME, iface_name, e));
+            }
+            return Ok(format!("Activated '{}' on '{}'. Waiting for connection...", PROFILE_NAME, iface_name));
+        }
+
+        println!("Newly configuring iface {} for link local addressing...", iface_name);
+        nmcli(&[
+            "connection", "add", "type", "ethernet",
+            "con-name", PROFILE_NAME,
+            "ifname", iface_name,
+            "connection.autoconnect", "yes",
+            "ipv4.method", "link-local",
+            "ipv6.method", "link-local",
+        ]).map_err(|e| format_err!("Failed to configure {} in NetworkManager: {}", iface_name, e))?;
+        *LAST_ACTIVATE.lock().unwrap() = Some(Instant::now());
+
+        // We can't immediately return since network manager takes some time to setup the IP.
+        Ok(format!("Configured '{}'. Waiting for connection...", iface_name))
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn split_terse_handles_escapes() {
+            assert_eq!(split_terse("mocap:abc:802-3-ethernet:"), vec!["mocap", "abc", "802-3-ethernet", ""]);
+            assert_eq!(split_terse(r"a\:b:c"), vec!["a:b", "c"]);
+        }
+    }
 }
