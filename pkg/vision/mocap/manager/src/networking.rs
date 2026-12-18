@@ -187,7 +187,7 @@ impl CameraResolver {
             }
         });
 
-        let mut first_unconfigured_iface = None; 
+        let mut unconfigured_ifaces = vec![];
 
         // Try to find an already setup link local interface
         // TODO: Also check that it is 'up'?
@@ -218,8 +218,8 @@ impl CameraResolver {
                 }
             }
 
-            if !has_ipv4 && first_unconfigured_iface.is_none() {
-                first_unconfigured_iface = Some(iface.name.clone());
+            if !has_ipv4 {
+                unconfigured_ifaces.push(iface.name.clone());
             }
         }
 
@@ -231,9 +231,13 @@ impl CameraResolver {
         // instead of adding another identical profile on every retry.
         #[cfg(target_os = "linux")]
         {
-            let iface_name = first_unconfigured_iface
+            // Prefer an interface with a link so that unused ports don't get picked
+            // over the one the cameras are connected to.
+            let iface_name = unconfigured_ifaces.iter()
+                .find(|name| linux_nm::has_carrier(name))
+                .or(unconfigured_ifaces.first())
                 .ok_or_else(|| err_msg("Could not find any unconfigured interface"))?;
-            return Err(linux_nm::ensure_link_local_profile(&iface_name));
+            return Err(linux_nm::ensure_link_local_profile(iface_name));
         }
 
         Err(err_msg("Failed to find an appropriate ethernet interface"))
@@ -414,7 +418,7 @@ mod linux_nm {
             .unwrap_or_default()
     }
 
-    fn has_carrier(iface: &str) -> bool {
+    pub fn has_carrier(iface: &str) -> bool {
         std::fs::read_to_string(format!("/sys/class/net/{}/carrier", iface))
             .map(|s| s.trim() == "1")
             .unwrap_or(false)
