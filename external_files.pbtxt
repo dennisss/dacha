@@ -3450,6 +3450,11 @@ files: [
         sha256_sum: "ec370035619f6177e1c07fc02da0ea8ea8ae3f758d4d5943ffa46896f5c91297"
     },
     {
+        path: "third_party/snapmagic/ICM-45686/ICM-45686.step"
+        size: 359889
+        sha256_sum: "ec580e2d0fc04cfe085be1a43d0e3c8ed12dce0f373bccfe3b41acc3be87f502"
+    },
+    {
         path: "third_party/snapmagic/LIS2DH12TR/LIS2DH12TR.step"
         size: 298373
         sha256_sum: "b9d9abf4b6f8d3f6d0cf5589c3b715fabb8b4b328edca3a730d55001a8bf3e9c"
@@ -3580,6 +3585,11 @@ files: [
         sha256_sum: "c9b9c630632f59a6c7f69f0038d4036f099905be9edfe2a0cc75b18c148e6a19"
     },
     {
+        path: "third_party/ultralibrarian/LM3645YCGR/BGA25_YCG0025_TEX.step"
+        size: 24614
+        sha256_sum: "36de33a13ebf95600efb5b781d30cda4f13303589897f946db102a94bb207d16"
+    },
+    {
         path: "third_party/ultralibrarian/LM5148RGYR/RGY0024F.stp"
         size: 615937
         sha256_sum: "29e56c2591fe2105876e4c373f93fa099a9213f26f78d8871d0f60a25e73f4f0"
@@ -3588,6 +3598,11 @@ files: [
         path: "third_party/ultralibrarian/LM65645RZTR/RZT0020A.stp"
         size: 2670337
         sha256_sum: "257d47365782b9a92f538381e784771825af1ad196dc36f0e57a81a71ecf075a"
+    },
+    {
+        path: "third_party/ultralibrarian/MMC5983MA/MMC5983MA_MEM.step"
+        size: 143636
+        sha256_sum: "a0bff0b729d5fb1063d0187fd6fe7c45c01a708f7fa80a20b7ab283aea9678a4"
     },
     {
         path: "third_party/ultralibrarian/MSS1P3L_M3_89A/MSMP package.step"

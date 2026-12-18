@@ -314,5 +314,14 @@ libraries: [
     },
     {
         path: "third_party/snapmagic/BS_5"
+    },
+    {
+        path: "third_party/ultralibrarian/LM3645YCGR"
+    },
+    {
+        path: "third_party/ultralibrarian/MMC5983MA"
+    },
+    {
+        path: "third_party/snapmagic/ICM-45686"
     }
 ]
