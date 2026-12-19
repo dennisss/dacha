@@ -56,6 +56,19 @@ The material that the lens and lens holder are made of will determine how therma
     - Aluminum is good.
     - LCP (plastic) is great.
 
+## Cleaning
+
+Before assembling anything, it is important to make sure that your environment and parts are clean. The easiest way to mess up a camera is to have dust stuck on the sensor or lens. General good practices are below:
+
+- Work in a clean room or under a [laminar flow hood](https://www.amazon.com/dp/B095WH7MB1).
+- Work under a bright white light to be able to inspect the surface for dust or residue
+    - Usually if you tilt the sensor or lens under a bright light, you can notice the parts that are dirty and aren't perfectly reflecting the light to your eye.
+- Use a [filtered compressed air blower](https://www.amazon.com/dp/B08SMR5WP5) to blow away large particles off of the sensor or lens glass.
+- If residue remains
+    - Use a lint free swab + 99.9% isopropyl alcohol to take one swipe over the surface to clean it.
+    - Do not re-use a swab as it will pick up dust and extra swipes with the same swab may cause surface abrasion.
+    - The alcohol will ideally evaporate on its own, else use another dry swab to clean up if you put too much.
+
 ## Assembly
 
 Make sure to apply `Nyogel 767A` damping grease to the lens thread to minimize motion over time.
@@ -72,7 +85,8 @@ These are the best and the best components you can get for roughly the same pric
     - They don't come with any filters
 - IR Filter
     - 0.5mm thickness. 9mm diameter. 45nm FWHM
-    - Glue to the back of the lenses with 3 small drops of `NOA 68T` ABOVE THE FILTER (the filter should ideally lay flat against the lens).
+    - Make sure the IR filter and lens back are clean before assembling.
+    - Glue to the back of the lenses with 3 small drops of `NOA 68T` ABOVE THE FILTER (the filter should ideally lay flat against the metal outer surface of the lens body).
 - Lens Holder
     - LCP 10mm height, 20mm spacing
     - Screws: For a 1.5mm unthreaded hole

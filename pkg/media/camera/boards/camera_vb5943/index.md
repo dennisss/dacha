@@ -20,3 +20,9 @@ Power Sequencing
 - Switch on power
 - Switch RESETN from low to high
 - ~6ms after reset, the device is good to use.
+
+
+Driver:
+
+- https://github.com/STMicroelectronics/vd1943-linux-driver
+

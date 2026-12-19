@@ -58,7 +58,7 @@ The premium options are the "OSLON® Black" style LEDs
 - `SFH 4770S A01`
     - 60 degree half angle / 120 deg overall
 
-- `SFH 4716AS A01` (Very vide angle option)
+- `SFH 4716AS A01` (Very wide angle option)
     - (half angle is 75 deg from center / 150deg overall)
         - Stable power (>90%) through 120deg FOV
 
@@ -156,7 +156,7 @@ The main issue is that the PoE controller can't handle the initial inrush needed
 ### RGB Status LEDs
 
 - WS2812B-2020
-- Buy from https://www.lcsc.com/product-detail/C965555.html
+- Buy from https://www.lcsc.com/product-detail/C52917434.html
 
 ## Manufacturing Specifications
 

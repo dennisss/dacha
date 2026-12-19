@@ -38,8 +38,9 @@ Cons:
 
 LED Options (only need to drive at around <= 100mA):
 
-- https://www.digikey.com/en/products/detail/ams-osram-usa-inc/SFH-4714B-R33/21700203
-
+- [SFH 4716AS A01](https://www.digikey.com/en/products/detail/ams-osram-ag/SFH-4716AS-A01/17628754)
+- [SFH 4714B R33](https://www.digikey.com/en/products/detail/ams-osram-usa-inc/SFH-4714B-R33/21700203)
+- [MTE8600M2](https://www.digikey.com/en/products/detail/marktech-optoelectronics/MTE8600M2/4746369)
 
 ## Body Suit 
 

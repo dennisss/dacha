@@ -2654,6 +2654,16 @@
 		)
 		(uuid "f0bd9b00-708c-46f6-9e91-2229d46661b9")
 	)
+	(text "TODO: Switch to 25MHz clock as it is a little bit more optimal."
+		(exclude_from_sim no)
+		(at 149.86 107.95 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+		(uuid "05c6a45e-27ed-4058-8e18-563a36a98463")
+	)
 	(text "Pin F8"
 		(exclude_from_sim no)
 		(at 113.03 39.37 0)

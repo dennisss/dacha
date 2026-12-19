@@ -5,10 +5,14 @@ The cable is entirely auto
 Ordering settings:
 
 - Flex
-- 0.1mm PCB thickness
+- Layers: 2
+- 0.11mm PCB thickness
 - ENIG
 - 0.25mm Polyimide (PI) stiffener on User.Eco1 layer
 - Gold Finger Thickness: 0.3mm
+- Outer Copper Weight: 1/3oz
+
+PI stiffener locations are specified on the User.Eco1 layer (11.5mm by 3.5mm on both ends)
 
 Exporting:
 

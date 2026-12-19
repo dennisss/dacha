@@ -61,10 +61,12 @@ Also make sure to follow all the manufacturer's recommendations in terms of capa
 **AR0234**
 
 - Format: 1/2.6"
+- SNR: 37 dB
+- Dynamic Range: 70 dB
 - 2/4 lane MPI
 - 1920 x 1200 @ 120 FPS
     - 960x600 @ 237 FPS (2x2 binning)
-- 3.0um pixels
+- 3.0um pixels (FSI)
 - Quantum efficiency seems to be better than the AR0235 for 850nm
 - Drivers
     - https://forums.raspberrypi.com/viewtopic.php?t=385525
@@ -83,8 +85,11 @@ Also make sure to follow all the manufacturer's recommendations in terms of capa
 
 **AR0235**
 
-Roughly the same as the AR0234 but harder to get.
+Roughly the same as the AR0234 but harder to deal with and lower performance.
 
+- 2.8um pixels (FSI)
+- SNR: 37dB
+- Dynamic Range: 65.3 dB
 - Best part is the `AR0235CSSM00SMKA0-CP`
 
 **OV9281**
@@ -111,16 +116,18 @@ Roughly the same as the AR0234 but harder to get.
 - Sold on DigiKey : https://www.digikey.com/en/products/detail/stmicroelectronics/VB5943CAJX-1/29828718
 - 4 lane CSI
 - Format: 1/2.6"
-- 2.25um pixels
+- 2.25um pixels (BSI)
 - 2560 x 1984 (5.1 megapixel) 100 FPS
     - 1920 x 1080 cropped @ 180 FPS
     - Around 124FPS in the same sensor area as the AR0234
     - Note: 2x2 and 4x4 Subsampling is supported but it doesn't bin (average), it just reads fewer pixels.
+- Image Plane: 1.25mm above PCB
 
 **Mira220**
 
 - Format: 1/2.7"
-- 2.79um pixels
+- 2.79um pixels (BSI)
+- SNR: 40dB
 - Best NIR quantum efficiency of any of these sensors (56% at 850nm).
 - 2-lane MIPI
 - 90fps @ 1600 x 1400 12-bit
@@ -131,6 +138,7 @@ Roughly the same as the AR0234 but harder to get.
         - DFOV: 68.57
         - HFOV: 54.33
         - VFOV: 48.36
+- Image Plane: 0.34mm above PCB
 
 **Python1300 (NOIP1SN1300A-QTI)**
 

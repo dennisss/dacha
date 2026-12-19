@@ -2660,6 +2660,11 @@ files: [
         sha256_sum: "484c2140205d4b58e964bdbf2dde24fe13d0a3db490dbe1dddf5fdcf0de3bef4"
     },
     {
+        path: "pkg/vision/mocap/parts/board-standoff-vb59.stl"
+        size: 115284
+        sha256_sum: "e35d77e75afa0eabc17ce05d15d90c8fddb2f439c4cf01e714de3fb1ecf32512"
+    },
+    {
         path: "pkg/vision/mocap/parts/board-standoff.stl"
         size: 115284
         sha256_sum: "8c00e0a20c8d4a0faa18eecb9609e0b899a7ad2da2be6725b99f176346daa75c"
@@ -2678,6 +2683,11 @@ files: [
         path: "pkg/vision/mocap/parts/camera-mount-r1.stl"
         size: 650684
         sha256_sum: "baea6ac05a49b1657fbd373cc06e74bea26ff10a407b886afa6403965a8484a6"
+    },
+    {
+        path: "pkg/vision/mocap/parts/camera-mount-r2-vb59.stl"
+        size: 650684
+        sha256_sum: "20a44854c305252e71e728707cea4019bb92fe5de4db07f873ab4a726d71ca7e"
     },
     {
         path: "pkg/vision/mocap/parts/camera-mount-r2.stl"
@@ -2740,6 +2750,11 @@ files: [
         sha256_sum: "bbf644226079c38d984d7f58e8e97f47265ad3757367dafdc3bdefe009e06aac"
     },
     {
+        path: "pkg/vision/mocap/parts/case-top-wide-r2.stl"
+        size: 1579084
+        sha256_sum: "eb03707fa5c0447fbf21394b82db658bd120400c30710782ecf30144d7732a05"
+    },
+    {
         path: "pkg/vision/mocap/parts/case.3mf"
         size: 936843
         sha256_sum: "93f1a153d7a1ae8f1883925569ac39f2956351ea62dc5053464c43ef98abdc8b"
@@ -2778,6 +2793,11 @@ files: [
         path: "pkg/vision/mocap/parts/compute-board-soldering-helper.3mf"
         size: 102017
         sha256_sum: "82c0ea6e94b6deaa092720535698739c91f1a21e8ba2b05923b5166aed96400b"
+    },
+    {
+        path: "pkg/vision/mocap/parts/compute-module-standoff.3mf"
+        size: 119076
+        sha256_sum: "4502cefe8b415d595e91661f13447c81b2c256059a4ed8bb2e861245c5fac556"
     },
     {
         path: "pkg/vision/mocap/parts/compute-module-washers-ring.3mf"
@@ -2845,14 +2865,49 @@ files: [
         sha256_sum: "0a61a76c36c06b34cb925be0c0e9c37c83e78403050ff21ee38684efbe5ca454"
     },
     {
+        path: "pkg/vision/mocap/parts/led-heatsink-r2-stencil-clamp-r2.stl"
+        size: 588884
+        sha256_sum: "d61275280fae11f0a8441eac2b1e0232996a33e48efbfa12d6867bcb990e5972"
+    },
+    {
         path: "pkg/vision/mocap/parts/led-heatsink-r2-stencil-clamp.stl"
         size: 588884
         sha256_sum: "2ed6d38119c7c87bd2aecb43a65ae14e642e3aa03803486a5fc12b913caef220"
     },
     {
+        path: "pkg/vision/mocap/parts/led-heatsink-r2-stencil-holder-r2.stl"
+        size: 775484
+        sha256_sum: "8ef22430c57415bb7283168125c206c17e447a2ebebe05720574d6d827498e5f"
+    },
+    {
+        path: "pkg/vision/mocap/parts/led-heatsink-r2-stencil-holder.3mf"
+        size: 294899
+        sha256_sum: "f5585c0580cc04028e472823f7b1639911dcb31960f4b14f0936808b882fabe8"
+    },
+    {
         path: "pkg/vision/mocap/parts/led-heatsink-r2-stencil-holder.stl"
         size: 702484
         sha256_sum: "8a674fd498ab730e2b9536796e19f17c2bc85771b294444b83724f6d6ad0b03e"
+    },
+    {
+        path: "pkg/vision/mocap/parts/led-heatsink-r2-stencil-r2.dxf"
+        size: 276550
+        sha256_sum: "462000ce9ec9d503496c699b1985bfe430fb07a3dbfa7de78dda06cf45b183e4"
+    },
+    {
+        path: "pkg/vision/mocap/parts/led-heatsink-r2-stencil-r2.svg"
+        size: 41536
+        sha256_sum: "09207ccaf490fa655f09cfb9639ed08a291ac8a700a907d4daa9d0e71d8c2e05"
+    },
+    {
+        path: "pkg/vision/mocap/parts/led-heatsink-r2-stencil-r3.dxf"
+        size: 276648
+        sha256_sum: "2c7e36b702ea30307c3161896a39c1f1a4a23c1b1300e7dff0d14c99b7cbc5bf"
+    },
+    {
+        path: "pkg/vision/mocap/parts/led-heatsink-r2-stencil-r3.svg"
+        size: 41534
+        sha256_sum: "3193616af8d24250d54d7daf676e30e2b472097e5924f870f1fc401a0ed801e3"
     },
     {
         path: "pkg/vision/mocap/parts/led-heatsink-r2-stencil.dxf"
@@ -2885,9 +2940,29 @@ files: [
         sha256_sum: "d98d0b08914fc95b680b1f8487cc8e2b17d1e79a0370d684c82bd35ad136a5db"
     },
     {
+        path: "pkg/vision/mocap/parts/lens-baffle-16mm-r1.3mf"
+        size: 64812
+        sha256_sum: "c00b3950f1c9466caf795aab083b0a06e8a000c588274719704ec772ec8ee900"
+    },
+    {
+        path: "pkg/vision/mocap/parts/lens-baffle-16mm-r1.stl"
+        size: 100884
+        sha256_sum: "07d2f8272b68e92ec503209dbeb75b55fd0b84e0dfe571ec989c1d15ccbc1695"
+    },
+    {
+        path: "pkg/vision/mocap/parts/lens-filter-clamp-bottom-16mm.stl"
+        size: 212584
+        sha256_sum: "1b4adfe4383e5deaf9a534cf97b44bb2232e4afa7dc67c5c9c3feb3de29aa2c8"
+    },
+    {
         path: "pkg/vision/mocap/parts/lens-filter-clamp-bottom.stl"
         size: 180184
         sha256_sum: "8a3e0393750d5fe3b0679ad9e745a2e3c0bbf249b280288b2191fa1581b45859"
+    },
+    {
+        path: "pkg/vision/mocap/parts/lens-filter-clamp-top-16mm.stl"
+        size: 189984
+        sha256_sum: "bb247aa1431c68951cb117bab32fa597535ee09c20e85fa4a42b081b73e2db6c"
     },
     {
         path: "pkg/vision/mocap/parts/lens-filter-clamp-top.stl"
@@ -2895,9 +2970,14 @@ files: [
         sha256_sum: "f0f929b443535dc43d9055fbd26a6dea08b0276cf84454295f9bef6a8c0ec55a"
     },
     {
+        path: "pkg/vision/mocap/parts/lens-focus-tool-16mm-r3.stl"
+        size: 114084
+        sha256_sum: "670622daac383b9bee757c264fd045a3a1b450758413003377827f1e7a952d7c"
+    },
+    {
         path: "pkg/vision/mocap/parts/lens-focus-tool-r2.3mf"
-        size: 60264
-        sha256_sum: "707a51afedc878ae29b5b1df7e4399672c18bcc50004dd6905810dc3ce38ede6"
+        size: 77104
+        sha256_sum: "3bc77a8d48664b82d5717155c08f20dac9939feab2e032a3e5386379d61720d3"
     },
     {
         path: "pkg/vision/mocap/parts/lens-focus-tool-r2.stl"
@@ -2953,6 +3033,21 @@ files: [
         path: "pkg/vision/mocap/parts/marker-m4-5mm-spacer.stl"
         size: 57684
         sha256_sum: "fa0c7611e2aac59bae3b7eb9e17345ea6eb7d7bcfc1cbce0ae0debc367370c62"
+    },
+    {
+        path: "pkg/vision/mocap/parts/radio-box-bottom-r1.stl"
+        size: 312284
+        sha256_sum: "9eb99a1cc13839902981bb5ddb3fdc064df1fcbcdbf371d49e92e54feea6272d"
+    },
+    {
+        path: "pkg/vision/mocap/parts/radio-box-bottom.3mf"
+        size: 108263
+        sha256_sum: "d2407b496ad22b5b82b243769a0f390d720e40d45ffcf3a667a20ce233038d83"
+    },
+    {
+        path: "pkg/vision/mocap/parts/radio-box-top-r1.stl"
+        size: 47884
+        sha256_sum: "8d9ccab143d18c13c7db81280e850c915a8d5d5ebf1455f86cacd8ffb44eadb0"
     },
     {
         path: "pkg/vision/mocap/parts/rgb-led-diffuser.3mf"
@@ -3020,9 +3115,14 @@ files: [
         sha256_sum: "134ea27b15dc5b89bdbd9270d565deb0db72a2752c894f38fc0edc8fc6e4e17d"
     },
     {
+        path: "pkg/vision/mocap/parts/wand-standoff-40mm-rod-r2.stl"
+        size: 115284
+        sha256_sum: "918cdda7b97647903cfd658b7b2371df5907ecb8225be10baed7943c0891a41e"
+    },
+    {
         path: "pkg/vision/mocap/parts/wand-standoff-40mm-rod.3mf"
-        size: 75674
-        sha256_sum: "38b9a51ea48b5314eee9a658cde89371e3f82adb258c406b75fbe9cec80a3b7c"
+        size: 75751
+        sha256_sum: "b16d34a823d60790a92537c94c90db9ea748a180d154d33e4d76f276f8eb209d"
     },
     {
         path: "pkg/vision/mocap/parts/wand-standoff-40mm-rod.stl"
