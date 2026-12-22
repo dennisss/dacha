@@ -23,6 +23,7 @@ mod origin;
 pub mod side_channel;
 pub mod skeleton;
 mod recording;
+pub mod projection_filter;
 
 pub use inst::*;
 pub use wand::*;

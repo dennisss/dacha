@@ -85,11 +85,26 @@ message MocapManagerConfig {
     uint64 revision = 11;
 }
 
+// Filter config for checking if blobs in the image sufficiently match up with the
+// expected shape of an elliptical projection of a 3d sphere.
+//
+// See filter_sphere_projection.  
 message SphereProjectionFilter {
+    // Only check if the orientation of the ellipsis is correct if the ratio of the larger
+    // to smaller radius of the blob ellipse is greater than this threshold.
+    //
+    // (blobs that are too close to a perfect circle will have noisy orientation)
+    //
+    // Should be '> 1'
     double min_angle_check_radius_ratio = 1;
-    
+
+    // Maximum allowed error between the expected and actual orientation of a blob ellipsis.
+    //
+    // Should be in the range '[0, 90]
     double max_angle_error_degrees = 2;
 
+    // Max ratio between the actual elongation of the blob and the expected ratio.
+    // Should be '> 1'
     double max_normalized_radius_ratio = 3;
 }
 

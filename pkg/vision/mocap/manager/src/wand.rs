@@ -5,6 +5,8 @@ use vision::*;
 use math::matrix::axis_angle::to_axis_angle;
 use math::matrix::cwise_binary_ops::CwiseMulAssign;
 
+use crate::projection_filter::*;
+
 /// Match found between a set of 2d blobs in a frame and a pre-defined
 /// 3d-pattern of multiple points that were projected to form the blobs.
 #[derive(Clone, Debug)]
@@ -24,6 +26,7 @@ pub struct BlobPatternMatchPoint {
 
 pub struct BlobPatternFinder<'a> {
     config: &'a WandPatternFinderConfig,
+    filter_config: &'a SphereProjectionFilter,
     intrinsics: &'a CameraIntrinsicsModel,
     results: &'a BlobResults,
     undistorted_points: Vec<Vector2d>,
@@ -39,6 +42,7 @@ impl<'a> BlobPatternFinder<'a> {
 
     pub fn find_t_wand(
         config: &'a WandPatternFinderConfig,
+        filter_config: &'a SphereProjectionFilter,
         intrinsics: &'a CameraIntrinsicsModel,
         results: &'a BlobResults
     ) -> Option<BlobPatternMatch> {
@@ -54,7 +58,7 @@ impl<'a> BlobPatternFinder<'a> {
             undistorted_points.push(norm);
         }
 
-        let finder = Self { config, intrinsics, results, undistorted_points };
+        let finder = Self { config, intrinsics, results, undistorted_points, filter_config };
         finder.find_t_wand_inner()
     }
 
@@ -214,6 +218,13 @@ impl<'a> BlobPatternFinder<'a> {
     /// Tests the given blob set against the wand pattern using PNP error.
     /// This will test go standard and upside down.
     fn verify_t_wand_pnp(&self, mut blob_idxs: Vec<usize>) -> Option<BlobPatternMatch> {
+
+        for idx in blob_idxs.iter().cloned() {
+            let b = &self.results.blobs()[idx];
+            if !filter_sphere_projection(b, self.filter_config, self.intrinsics) {
+                return None;
+            }
+        }
 
         let mut matches = vec![];
 

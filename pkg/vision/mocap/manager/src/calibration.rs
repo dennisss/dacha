@@ -106,11 +106,12 @@ impl WandingCalibrationSolver {
                     entity_id_to_string(cam.camera_id()).unwrap()
                 ))?;
 
-            let m = match BlobPatternFinder::find_t_wand(self.config.wand(), intrinsics, cam.results()) {
+            let m = match BlobPatternFinder::find_t_wand(self.config.wand(), self.config.sphere_projection_filter(), intrinsics, cam.results()) {
                 Some(v) => v,
                 None => continue
             };
 
+            // TODO: Allow replacing old nearby entries (we mainly care about minimums in one area)
             if m.error > self.config.wanding().max_wand_frame_error() {
                 continue;
             }
@@ -143,6 +144,7 @@ impl WandingCalibrationSolver {
             });
         }
 
+        // TODO: Include all frames since 1 frame ones can also be used for camera intrinsics.
         if cameras_data.len() < 2 {
             return Ok(());
         }
