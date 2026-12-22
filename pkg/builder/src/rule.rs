@@ -37,6 +37,7 @@ impl BuildRuleRegistry {
         inst.register::<crate::rules::bundle::Bundle>("bundle")?;
         inst.register::<crate::rules::local_binary::LocalBinary>("local_binary")?;
         inst.register::<crate::rules::proto_data::ProtoData>("proto_data")?;
+        inst.register::<crate::rules::run_binary::RunBinary>("run_binary")?;
 
         Ok(inst)
     }

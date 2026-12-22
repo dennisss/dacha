@@ -27,6 +27,7 @@ Below is all the documentation of how thee cameras are designed. These are sorte
 - [Setting up the camera OS image](./camera_os.md)
 - [Microcontroller Firmware](./camera_mcu.md)
 - [MCU Firmware](./camera_mcu.md)
+    - (installed initially as part of the OS image).
 - [Camera Software](./camera_software.md)
     - (installed initially as part of the OS image).
 - [Intrinsics Calibration](./camera_instrinsics.md)

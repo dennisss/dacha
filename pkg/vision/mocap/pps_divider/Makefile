@@ -10,7 +10,7 @@ WORKSPACE_DIR = ../../../../
 SRC_DIR = src
 INC_DIR = inc
 STARTUP_DIR = startup
-BUILD_DIR = build
+BUILD_DIR = built
 LD_DIR = ld
 
 # Source Files

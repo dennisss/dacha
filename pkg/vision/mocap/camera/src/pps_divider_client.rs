@@ -16,6 +16,7 @@ use flasher_swd::*;
 use rpi::model::Model;
 use mocap_camera_core::CameraHardwareConfigContainer;
 
+use crate::mcu_firmware::*;
 use crate::pps_divider_protocol::*;
 
 /// The negative of this is the amount of time in cycles that a STM32G03 takes to detect a PPS pulse on a
@@ -45,6 +46,8 @@ pub struct PPSDividerConfigRequest {
 }
 
 struct Shared {
+    firmware: MCUFirmwareContainer,
+
     hardware_config: Arc<CameraHardwareConfigContainer>,
 
     /// This state is held for the entirety of 'write' operations on the MCU
@@ -60,7 +63,14 @@ struct WriterState {
     writer: Box<dyn SharedWriteable>,
     last_sequence: u8,
     reset_pin: GPIOPin,
-    programmer: SWDProgrammer
+    programmer: SWDProgrammer,
+
+    /// Whether or not the MCU has been flashed at least once since the camera software
+    /// started running.
+    ///
+    /// Automatic flashes of the MCU will only ever happen once per camera software
+    /// restart to avoid accidentally degrading the flash endurance in a re-flash loop.
+    flashed: bool,
 }
 
 #[derive(Default)]
@@ -75,6 +85,8 @@ struct State {
 impl PPSDividerClient {
 
     pub async fn create(config: Arc<CameraHardwareConfigContainer>) -> Result<Self> {
+        let firmware = MCUFirmwareContainer::read().await?;
+
         let gpio = GPIOChip::default_chip()?;
 
         // Perform an initial reset of the MCU.
@@ -99,6 +111,7 @@ impl PPSDividerClient {
         let (reader, writer) = serial.split();
 
         let shared = Arc::new(Shared {
+            firmware,
             hardware_config: config,
             state: AsyncVariable::default(),
             writer_state: AsyncMutex::new(WriterState {
@@ -106,6 +119,7 @@ impl PPSDividerClient {
                 last_sequence: 0,
                 reset_pin,
                 programmer,
+                flashed: false
             })
         });
 
@@ -161,7 +175,9 @@ impl PPSDividerClient {
         })
     }
 
-    async fn send_request_with_lock(shared: &Shared, mut packet: Packet, writer_state: &mut WriterState) -> Result<Packet> {
+    async fn send_request_with_lock(
+        shared: &Shared, mut packet: Packet, writer_state: &mut WriterState
+    ) -> Result<Packet> {
         let mut sequence = writer_state.last_sequence.wrapping_add(1);
         if sequence == 0 {
             sequence = 1;
@@ -226,53 +242,59 @@ impl PPSDividerClient {
     // TODO: Make this go back into setup and unhealthy mode.
     pub async fn flash(&self, data: &[u8]) -> Result<()> {
         lock_async!(writer_state <= self.shared.writer_state.lock().await?, {
-            let swd = &mut writer_state.programmer;
-            
-            lock!(state <= self.shared.state.lock().await.unwrap(), {
-                state.setup = false;
-
-                // TODO: This ideally needs to be reset later since it may still trigger from the last progrma
-                // state.last_heartbeat = None;
-            });
-
-            println!("Code: {}", swd.probe()?);
-
-            println!("Init debug...");
-            swd.init_debug()?;
-            println!("=> Done!");
-
-            println!("Halting core...");
-            swd.halt_core()?;
-
-            // TODO: Clear all the health state.
-
-            let s = Instant::now();
-
-            swd.flash_chip(McuTarget::STM32G031, &data)?;
-
-            let e = Instant::now();
-
-            println!("Flash {} bytes in {:?}", data.len(), e - s);
-
-            println!("Verifying...");
-
-            let s_verify = Instant::now();
-            swd.verify_flash(&data)?;
-            let e_verify = Instant::now();
-
-            println!("Verified {} bytes in {:?}", data.len(), e_verify - s_verify);
-
-            println!("Resetting...");
-
-            swd.reset_core()?;
-
-            // This tends to be necessary for getting the new program to start running immediately.
-            writer_state.reset_pin.write(false)?;
-            executor::sleep(Duration::from_millis(1)).await?;
-            writer_state.reset_pin.write(true)?;
-
-            Ok(())
+            Self::flash_locked(&self.shared, &mut writer_state, data).await
         })
+    }
+
+    async fn flash_locked(shared: &Shared, writer_state: &mut WriterState, data: &[u8]) -> Result<()> {
+        let swd = &mut writer_state.programmer;
+        
+        lock!(state <= shared.state.lock().await.unwrap(), {
+            state.setup = false;
+
+            // TODO: This ideally needs to be reset later since it may still trigger from the last progrma
+            // state.last_heartbeat = None;
+        });
+
+        println!("Code: {}", swd.probe()?);
+
+        println!("Init debug...");
+        swd.init_debug()?;
+        println!("=> Done!");
+
+        println!("Halting core...");
+        swd.halt_core()?;
+
+        // TODO: Clear all the health state.
+
+        let s = Instant::now();
+
+        swd.flash_chip(McuTarget::STM32G031, &data)?;
+
+        let e = Instant::now();
+
+        println!("Flash {} bytes in {:?}", data.len(), e - s);
+
+        println!("Verifying...");
+
+        let s_verify = Instant::now();
+        swd.verify_flash(&data)?;
+        let e_verify = Instant::now();
+
+        println!("Verified {} bytes in {:?}", data.len(), e_verify - s_verify);
+
+        println!("Resetting...");
+
+        swd.reset_core()?;
+
+        // This tends to be necessary for getting the new program to start running immediately.
+        writer_state.reset_pin.write(false)?;
+        executor::sleep(Duration::from_millis(1)).await?;
+        writer_state.reset_pin.write(true)?;
+
+        writer_state.flashed = true;
+
+        Ok(())
     }
 
     async fn signed_duration_to_ticks(&self, dur: Option<SignedDuration>) -> Result<i32> {
@@ -352,7 +374,8 @@ impl PPSDividerClient {
     }
 
     async fn setup_thread(shared: Arc<Shared>) -> Result<()> {
-        executor::sleep(Duration::from_secs(2)).await?;
+        // Wait for initial MCU startup.
+        executor::sleep(Duration::from_millis(100)).await?;
 
         loop {
 
@@ -377,7 +400,7 @@ impl PPSDividerClient {
             }
 
             // TODO: Backoff.
-            executor::sleep(Duration::from_secs(1)).await?;
+            executor::sleep(Duration::from_secs(2)).await?;
         }
 
         Ok(())
@@ -386,17 +409,50 @@ impl PPSDividerClient {
     async fn setup_attempt(shared: &Shared) -> Result<()> {
         // TODO: Reset MCU
 
-        let pkt = Self::send_request(&shared, Packet::GetBuildId(GetBuildIdPayload {
-            sequence: 0 // populated later
-        })).await?;
+        if let Err(e) = Self::check_build_id(shared).await {
+            eprintln!("MCU build id check failed: {}", e);
 
-        // TODO: Verify it is a BuildId
+            lock_async!(writer_state <= shared.writer_state.lock().await?, {
+                if writer_state.flashed {
+                    return Err(err_msg("Already tried auto-flashing MCU. Not retrying."));
+                }
+
+                eprintln!("Flashing MCU firmware. Build id: {}", shared.firmware.build_id);
+
+                Self::flash_locked(shared, &mut writer_state, &shared.firmware.flash).await
+            })?;
+
+            // Re-check after flashing.
+            Self::check_build_id(shared).await?;
+        }
 
         Self::send_request(&shared, Packet::Setup(SetupPayload {
             sequence: 0, // populated later
             pcb_revision: shared.hardware_config.compute_board_revision() as u16
         })).await?;
 
+        Ok(())
+    }
+
+    async fn check_build_id(shared: &Shared) -> Result<()> {
+        let pkt = Self::send_request(&shared, Packet::GetBuildId(GetBuildIdPayload {
+            sequence: 0 // populated later
+        })).await?;
+
+        let build_id = match pkt {
+            Packet::BuildId(p) => {
+                p.build_id
+            }
+            _ => return Err(err_msg("MCU didn't return a build id packet"))
+        };
+
+        if build_id != shared.firmware.build_id {
+            return Err(format_err!(
+                "MCU firmware build id doesn't match camera build: {} vs {}",
+                build_id,
+                shared.firmware.build_id
+            ));
+        }
 
         Ok(())
     }

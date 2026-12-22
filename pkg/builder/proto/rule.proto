@@ -84,6 +84,12 @@ message ProtoDataAttrs {
     repeated string deps = 3;
 }
 
+message RunBinaryAttrs {
+    string name = 1;
+    repeated string args = 2;
+    repeated string outs = 3;
+}
+
 // Runs a command 
 message GenRule {
     string name = 1;

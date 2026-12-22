@@ -6,33 +6,6 @@ The STM32 microcontroller on the camera boards (which we sometimes refer to as t
 - Generating the strobe PWM dimming signal.
 - Controlling the WS2812 LEDs.
 
-## TLDR (Flashing)
-
-If you are building a camera, you will need to flash the MCU's firmware.
-
-Either fetch a prebuilt firmware image:
-
-```bash
-cargo run --bin source_control -- fetch dist/pkg/vision/mocap/pps_divider.bin
-```
-
-Or build it from source:
-
-```bash
-cargo run --bin mocap_deb -- build mcu
-```
-
-Then plug a camera into the ethernet connected to your computer and wait for it to turn on.
-
-Then run the following to have the Raspberry Pi flash the firmware to the MCU:
-
-```bash
-cargo run --bin mocap_deb -- update mcu
-```
-
-By default, this command will flash all cameras visible on the network.
-
-Once the MCU is flashed, the camera should be useable in the host software.
 
 ## Design
 

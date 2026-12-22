@@ -13,6 +13,8 @@ use executor_multitask::RootResource;
 use rpc_util::NamedPortArg;
 use ptp_proto::ptp::*;
 use cluster_client::{ClusterServer, ClusterMetaClient};
+use net::route::NetworkInterfaceRoute;
+use net::ip::IPAddress;
 use mocap_proto::mocap::{CameraIntoService, CameraHardwareConfig};
 use mocap_camera::MocapCamera;
 use mocap_camera_core::CameraHardwareConfigContainer;
@@ -105,6 +107,20 @@ enum Mode {
     RpcInsecure
 }
 
+async fn find_network_interface(iface_name: &str) -> Result<NetworkInterfaceRoute> {
+    let ifaces = net_iface::NetworkInterface::list().await?;
+
+    let iface = ifaces.iter().find(|i| i.name == iface_name)
+        .ok_or_else(|| format_err!("Failed to find interface: {}", iface_name))?;
+        
+    Ok(NetworkInterfaceRoute {
+        name: iface.name.clone(),
+        addr: IPAddress::V4([0,0,0,0]), // not currently used
+        index: iface.index
+    })
+}
+
+
 #[executor_main]
 async fn main() -> Result<()> {
 
@@ -150,6 +166,8 @@ async fn main() -> Result<()> {
             Arc::new(CameraHardwareConfigContainer::new(proto))
         };
 
+        let iface = find_network_interface(&hardware_config.ptp_interface()).await?;
+
         net::enable_hardware_timestamp_filters(&hardware_config.ptp_interface())?;
 
         // TODO: Need to ensure that the device matches the interface.
@@ -164,7 +182,7 @@ async fn main() -> Result<()> {
             &hardware_config.ptp_interface()
         ).await?;
 
-        let basic_node = ptp_core::BasicTimeNode::create("0.0.0.0:400".parse()?, &hardware_config.ptp_interface()).await?;
+        let basic_node = ptp_core::BasicTimeNode::create("0.0.0.0:400".parse()?, iface).await?;
 
         // TODO: Implement an offset if we are using CM5 / Pi 5
         let time_sync = Arc::new(ptp::TimeSyncNode::create(/* client.clone(), */ ptp_device.clone(), ptp_socket, Arc::new(basic_node)).await);

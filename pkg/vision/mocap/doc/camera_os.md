@@ -123,6 +123,7 @@ When the Linux OS starts the following will happen:
     - This service is intentionally split off from the `mocap-camera` under the expectation that this service never crashes and is always around to help debug and rescue everything else.
 - `mocap-camera` will start
     - This runs the actual camera software exposed over an RPC server at port `82`
+    - The first startup will also flash the MCU firmware.
 
 Note that for simplicity, all services run as `root` (each of them requires substantial privileges anyway so there isn't much benefit to limiting permissions).
 
@@ -148,7 +149,6 @@ For most users, the preferred update strategy will be based on a 'full image' up
 Note that we currently don't use an A/B partition scheme to avoid overcomplicating things since updates will be rare.
 
 TODOs:
-- MCU firmware updates
 - EEPROM updates
 
 ### Partial Updates
@@ -167,7 +167,6 @@ where `component-name` can be one of:
 - `supervisor` for the camera supervisor service
 - `ar0234` for the linux kernel sensor driver (requires restart to take effect)
 - `kernel` for the linux kernel (requires restart to take effect)
-- `mcu` for the MCU (pps_divider) firmware.
 
 ### config.txt / EEPROM Updates
 
@@ -175,7 +174,9 @@ TODO
 
 ### MCU Firmware Updates
 
-TODO
+The MCU firmware is distributed as part of the `camera` component and is automatically updated by the camera software at startup. Specifically on startup, the camera software queries the 'build id' of the software loaded on the MCU and if it doesn't match what is on the SD Card, it will be re-flashed.
+
+For fast development, the `build`/`update` commands above can be used to recompile and push a new MCU firmware image (using the `mcu` `component-name`) to the cameras but be aware that it will be reset back to the original firmware built into the `camera` component
 
 ## Logging
 

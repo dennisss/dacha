@@ -12,6 +12,7 @@ mod sensors;
 mod dummy;
 mod timestamp;
 mod capture;
+mod mcu_firmware;
 
 pub use inst::*;
 pub use dummy::*;

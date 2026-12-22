@@ -126,6 +126,7 @@ impl<T: AsRef<[u8]>> ELF<T> {
         &self.file.as_ref()[(s.offset as usize)..(s.offset as usize + s.size as usize)]
     }
 
+    /// Gets all the data referenced by a given program header index.
     pub fn program_data(&self, index: usize) -> &[u8] {
         let program_header = &self.program_headers[index];
         &self.file.as_ref()[(program_header.offset as usize)
@@ -172,13 +173,6 @@ impl<T: AsRef<[u8]>> ELF<T> {
                 let sym_name = symbol_strtab.get(sym.name as usize)?;
 
                 all_symbols.push((sym_name.to_string(), sym));
-
-                // TODO: Implement this but only for supporting symbol types.
-                /*
-                let related_section = &self.section_headers[sym.section_index as usize];
-                let file_start_offset = related_section.offset + (sym.value - related_section.addr);
-                let file_end_offset = file_start_offset + sym.size;
-                */
             }
         }
 
@@ -281,13 +275,6 @@ impl<T: AsRef<[u8]>> ELF<T> {
                 symbol_map.insert(sym.value, sym_name.to_string());
 
                 all_symbols.push((sym_name.to_string(), sym));
-
-                // TODO: Implement this but only for supporting symbol types.
-                /*
-                let related_section = &self.section_headers[sym.section_index as usize];
-                let file_start_offset = related_section.offset + (sym.value - related_section.addr);
-                let file_end_offset = file_start_offset + sym.size;
-                */
             }
         }
 
@@ -323,6 +310,8 @@ impl<T: AsRef<[u8]>> ELF<T> {
                     sym.size,
                     crate::demangle::demangle_name(sym_name)
                 );
+
+                println!("{:?}", sym);
 
                 // if sym_name == "main" || sym_name == "entry" || name ==
                 // ".text" {     println!("||||| {:08x}",
@@ -363,6 +352,15 @@ impl<T: AsRef<[u8]>> ELF<T> {
         Ok(())
     }
 
+    /// Gets the start and end offset in bytes of a symbol's data relative to the
+    /// whole ELF file.
+    pub fn symbol_file_range(&self, sym: &Symbol) -> (u64, u64) {
+        let related_section = &self.section_headers[sym.section_index as usize];
+        let file_start_offset = related_section.offset + (sym.value - related_section.addr);
+        let file_end_offset = file_start_offset + sym.size;
+
+        (file_start_offset, file_end_offset)
+    }
 
     pub fn function_symbols(&self) -> Result<BTreeMap<u64, FunctionSymbol>> {
         let mut out = BTreeMap::<u64, FunctionSymbol>::new();
@@ -387,9 +385,7 @@ impl<T: AsRef<[u8]>> ELF<T> {
 
                 let sym_name = symbol_strtab.get(sym.name as usize)?;
 
-                let related_section = &self.section_headers[sym.section_index as usize];
-                let file_start_offset = related_section.offset + (sym.value - related_section.addr);
-                let file_end_offset = file_start_offset + sym.size;
+                let (file_start_offset, file_end_offset) = self.symbol_file_range(&sym);
 
                 // TODO: Have a good way which one is best.
                 // TODO: Instead search for the next smallest and largest symbols to check for

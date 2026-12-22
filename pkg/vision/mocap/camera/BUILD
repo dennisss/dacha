@@ -33,6 +33,7 @@ group(
     deps = [
         ":mocap_camera",
         ":app",
-        "//pkg/web:web_data"
+        "//pkg/web:web_data",
+        "//pkg/vision/mocap/pps_divider:firmware"
     ]
 )

@@ -29,7 +29,8 @@ struct Args {
 define_arg_command!(Command {
     BuildCommand = "build",
     UpdateCommand = "update",
-    BackupCommand = "backup"
+    BackupCommand = "backup",
+    ListCommand = "list",
 });
 
 

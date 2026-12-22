@@ -9,6 +9,7 @@ base_args = { path = "../../../base/args" }
 base_algorithms = { path = "../../../base/algorithms" }
 sys = { path = "../../../sys" }
 file = { path = "../../../file" }
+elf = { path = "../../../elf" }
 crypto = { path = "../../../crypto" }
 cluster_client = { path = "../../../cluster/client" }
 cluster_proto = { path = "../../../cluster/proto" }
@@ -34,6 +35,7 @@ http = { path = "../../../http" }
 http_util = { path = "../../../http/util" }
 web = { path = "../../../web" }
 net = { path = "../../../net" }
+net_iface = { path = "../../../net/iface" }
 rpc_util = { path = "../../../rpc/util" }
 protobuf_builtins = { path = "../../../../third_party/protobuf_builtins" }
 v4l2 = { path = "../../../media/v4l2" }
