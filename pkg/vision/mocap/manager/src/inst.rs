@@ -1,6 +1,6 @@
 use std::sync::Arc;
 use std::time::{Instant, Duration, SystemTime};
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, HashSet};
 
 use common::errors::*;
 use common::hash::FastHasherBuilder;
@@ -41,6 +41,7 @@ use crate::networking::*;
 use crate::aux_rpc_server::*;
 use crate::side_channel::*;
 use crate::log_every_sec;
+use crate::frame_queue::*;
 
 // TODO: Need camera list sorting everywhere (mainly in status output protos)
 
@@ -98,11 +99,7 @@ struct Shared {
 struct State {
     cameras: HashMap<u64, CameraEntry, FastHasherBuilder>,
 
-    /// Sorted by 'timestamp' (first_received time will also end up being sorted)
-    frames: VecDeque<FrameEntry>,
-
-    /// Largest frame timestamp value received so far.
-    frame_timestamp_waterline: u64,
+    frames: FrameQueue<ReadBlobsResponse>,
 
     mode: Mode,
 
@@ -154,15 +151,6 @@ struct CameraStatus {
 
     /// Negotiated speed of the camera's ethernet link (if known).
     link_speed_mbps: Option<u32>,
-}
-
-struct FrameEntry {
-    timestamp: u64,
-
-    /// Local time at which the first result for this frame was received.
-    first_received: Instant,
-
-    results: HashMap<u64, ReadBlobsResponse, FastHasherBuilder>
 }
 
 enum Mode {
@@ -1111,19 +1099,22 @@ impl MocapManagerInner {
             let num_enabled = shared.config.read().await?.num_enabled_cameras();
 
             let mut state = shared.state.lock().await?.enter();
-            if state.frames.is_empty() {
-                state.wait().await;
-                continue;
-            }
-
             let now = Instant::now();
 
-            let time_elapsed = now - state.frames[0].first_received;
+            let num_results = match state.frames.front() {
+                Some(frame) => frame.results.len(),
+                None => {
+                    state.wait().await;
+                    continue;
+                }
+            };
+
+            let time_elapsed = state.frames.time_waiting(now);
 
             // NOTE: If a camera was just disabled, this '>= num_enabled' check might be stale for one
             // frame but thats usually not a big deal.
             let complete = (
-                state.frames[0].results.len() >= num_enabled ||
+                num_results >= num_enabled ||
                 time_elapsed >= timeout
             );
 
@@ -1544,58 +1535,37 @@ impl MocapManagerInner {
 
             lock!(state <= shared.state.lock().await?, {
 
-                // TODO: There are risks that a camera that is just starting to act poorly sends up very far in the 
-                // future timestamps and messed up tracking for all other cameras.
-
                 // TODO: Ignore cameras which aren't synced (though non-healthy ones shouldn't block frame completion).
 
-                for i in 0..state.frames.len() {
-                    let frame = &mut state.frames[i];
+                let timestamp = res.frame_timestamp();
+                let result = state.frames.insert(camera_id, timestamp, rx_time, |first_received| {
+                    res.cameras_mut()[0].set_latency((rx_time - first_received).as_nanos() as u64);
+                    res
+                });
 
-                    if res.frame_timestamp() < frame.timestamp {
-                        log_every_sec!("Rejecting stale timestamp for new frame");
+                match result {
+                    InsertResult::Added => {}
+                    InsertResult::Late => {
+                        log_every_sec!("Rejecting stale timestamp from camera {}", camera_id);
                         return;
                     }
-                    
-                    if res.frame_timestamp() == frame.timestamp {
-                        if frame.results.contains_key(&camera_id) {
-                            log_every_sec!("Duplicate blob data for frame");
-                            return;
-                        }
-
-                        res.cameras_mut()[0].set_latency((rx_time - frame.first_received).as_nanos() as u64);
-                        frame.results.insert(camera_id, res);
-
-                        // TODO: Base this on the number of 'healthy' cameras.
-                        if i == 0 && frame.results.len() == num_enabled {
-                            state.notify_all();
-                        }
+                    InsertResult::Duplicate => {
+                        log_every_sec!("Duplicate blob data for frame from camera {}", camera_id);
+                        return;
+                    }
+                    InsertResult::Ahead => {
+                        log_every_sec!("Clock of camera {} is ahead of the other cameras", camera_id);
                         return;
                     }
                 }
 
-                if state.frame_timestamp_waterline >= res.frame_timestamp() {
-                    log_every_sec!("Rejecting stale timestamp for new frame (2)");
-                    return;
-                }
-
-                state.frame_timestamp_waterline = res.frame_timestamp();
-
-                let mut entry = FrameEntry {
-                    timestamp: res.frame_timestamp(),
-                    first_received: rx_time,
-                    results: HashMap::default()
-                };
-
-                res.cameras_mut()[0].set_latency((rx_time - entry.first_received).as_nanos() as u64);
-
-                entry.results.reserve(state.cameras.len());
-                entry.results.insert(camera_id, res);
-                state.frames.push_back(entry);
-
-                // When we get the first entry, trigger the timeout for the timestamp
-                // to start.
-                if state.frames.len() == 1 {
+                // Notify if the oldest frame is new (to start its timeout) or complete.
+                // TODO: Base this on the number of 'healthy' cameras.
+                let notify = state.frames.front().map(|frame| {
+                    frame.timestamp == timestamp
+                        && (frame.results.len() == 1 || frame.results.len() >= num_enabled)
+                }).unwrap_or(false);
+                if notify {
                     state.notify_all();
                 }
             });
