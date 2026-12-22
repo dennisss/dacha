@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::time::Instant;
 
 use math::matrix::{VectorXd, MatrixXd, Vector3d, Matrix3d, Vector2d, vec2d, vec3d};
@@ -10,7 +11,8 @@ const MAX_ITERATIONS: usize = 10_000;
 
 /// Problems with at least this many parameters never allocate the full
 /// jacobian. Each residual only depends on a few parameter blocks, so J^T J
-/// can be summed up directly from the small per residual block gradients.
+/// can be summed up directly from the small per residual block gradients. Only
+/// the non-zero blocks of J^T J are stored.
 const BLOCK_SPARSE_MIN_PARAMS: usize = 200;
 
 
@@ -129,7 +131,18 @@ struct ParamsState {
     /// BLOCK_SPARSE_MIN_PARAMS), otherwise empty.
     block_gradients: Vec<f64>,
 
-    cache: Option<(MatrixXd, VectorXd)>
+    cache: Option<(MatrixXd, VectorXd)>,
+
+    /// Same as 'cache' if 'block_gradients' is used.
+    sparse_cache: Option<(SparseEntries, VectorXd)>
+}
+
+/// Non-zero entries in the lower triangle of a symmetric matrix.
+#[derive(Default)]
+struct SparseEntries {
+    rows: Vec<i32>,
+    cols: Vec<i32>,
+    values: Vec<f64>,
 }
 
 impl<'a> NonLinearSolver<'a> {
@@ -381,6 +394,7 @@ impl<'a> NonLinearSolver<'a> {
             jacobian,
             block_gradients,
             cache: None,
+            sparse_cache: None,
         }
     }
 
@@ -389,8 +403,10 @@ impl<'a> NonLinearSolver<'a> {
     }
 
     /// Calculates (J^T J, J^T error) over all non-frozen parameters.
-    fn normal_equations(&self, state: &ParamsState, num_unfrozen: usize) -> (MatrixXd, VectorXd) {
-        let mut a = MatrixXd::zero_with_shape(num_unfrozen, num_unfrozen);
+    fn normal_equations(&self, state: &ParamsState, num_unfrozen: usize) -> (SparseEntries, VectorXd) {
+        // (number of columns, values) of the non-zero blocks in the lower triangle
+        // of J^T J by their (row, column) offset.
+        let mut blocks = HashMap::<(usize, usize), (usize, Vec<f64>)>::new();
         let mut b = VectorXd::zero_with_shape(num_unfrozen, 1);
 
         // Offset of each non-frozen parameter block in the output.
@@ -407,7 +423,7 @@ impl<'a> NonLinearSolver<'a> {
 
         let mut gradients_offset = 0;
 
-        // (index in the residual block's gradients, index in the output)
+        // (offset in the residual block's gradients, offset in the output, length)
         let mut columns = vec![];
 
         for residual_block in &self.residual_blocks {
@@ -416,26 +432,48 @@ impl<'a> NonLinearSolver<'a> {
             for param_block_idx in &residual_block.param_blocks {
                 let len = self.param_blocks[*param_block_idx].len;
                 if let Some(offset) = offsets[*param_block_idx] {
-                    for i in 0..len {
-                        columns.push((num_params + i, offset + i));
-                    }
+                    columns.push((num_params, offset, len));
                 }
                 num_params += len;
             }
 
-            for i in 0..residual_block.len {
-                let row = &state.block_gradients[gradients_offset..(gradients_offset + num_params)];
-                gradients_offset += num_params;
+            let gradients = &state.block_gradients[gradients_offset..(gradients_offset + residual_block.len * num_params)];
+            gradients_offset += gradients.len();
 
-                let error = state.error[residual_block.offset + i];
-
-                for (in_1, out_1) in columns.iter().cloned() {
-                    let v = row[in_1];
-                    b[out_1] += v * error;
-                    for (in_2, out_2) in columns.iter().cloned() {
-                        a[(out_1, out_2)] += v * row[in_2];
+            for (in_1, out_1, len_1) in columns.iter().cloned() {
+                for (row, gradient) in gradients.chunks_exact(num_params).enumerate() {
+                    for i in 0..len_1 {
+                        b[out_1 + i] += gradient[in_1 + i] * state.error[residual_block.offset + row];
                     }
                 }
+
+                for (in_2, out_2, len_2) in columns.iter().cloned() {
+                    if out_2 > out_1 {
+                        continue;
+                    }
+
+                    let (_, block) = blocks.entry((out_1, out_2)).or_insert_with(|| (len_2, vec![0.0; len_1 * len_2]));
+                    for gradient in gradients.chunks_exact(num_params) {
+                        for i in 0..len_1 {
+                            for j in 0..len_2 {
+                                block[i * len_2 + j] += gradient[in_1 + i] * gradient[in_2 + j];
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        let mut a = SparseEntries::default();
+        for ((row, col), (len_2, block)) in blocks {
+            for (i, value) in block.into_iter().enumerate() {
+                if value == 0.0 {
+                    continue;
+                }
+
+                a.rows.push((row + i / len_2) as i32);
+                a.cols.push((col + i % len_2) as i32);
+                a.values.push(value);
             }
         }
 
@@ -443,28 +481,34 @@ impl<'a> NonLinearSolver<'a> {
     }
 
     fn calculate_step_block_sparse(&self, state: &mut ParamsState, dampening: f64, num_unfrozen: usize) -> VectorXd {
-        if state.cache.is_none() {
-            state.cache = Some(self.normal_equations(state, num_unfrozen));
+        if state.sparse_cache.is_none() {
+            state.sparse_cache = Some(self.normal_equations(state, num_unfrozen));
         }
-        let (a, b) = state.cache.as_ref().unwrap();
+        let (a, b) = state.sparse_cache.as_ref().unwrap();
 
         let mut step = VectorXd::zero_with_shape(num_unfrozen, 1);
 
-        // Same approximation as in calculate_step().
-        if self.gradient_descent || dampening >= 1000.0 {
-            for i in 0..num_unfrozen {
-                step[i] = b[i] / (a[(i, i)] * dampening);
+        let mut values = a.values.clone();
+        for (i, value) in values.iter_mut().enumerate() {
+            if a.rows[i] != a.cols[i] {
+                continue;
             }
+
+            // Same approximation as in calculate_step().
+            if self.gradient_descent || dampening >= 1000.0 {
+                let row = a.rows[i] as usize;
+                step[row] = b[row] / (*value * dampening);
+            }
+
+            *value *= 1.0 + dampening;
+        }
+
+        if self.gradient_descent || dampening >= 1000.0 {
             return step;
         }
 
-        let mut a = a.clone();
-        for i in 0..num_unfrozen {
-            a[(i, i)] *= 1.0 + dampening;
-        }
-
         // On failure the step stays zero.
-        vision_ffi::solve_sparse_ldlt(a.as_ref(), b.as_ref(), step.as_mut());
+        vision_ffi::solve_sparse_ldlt_entries(&a.rows, &a.cols, &values, b.as_ref(), step.as_mut());
         step
     }
 
