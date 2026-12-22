@@ -8,6 +8,11 @@ const MIN_IMPROVEMENT_PERCENTAGE: f64 = 0.0001;  // 0.01%
 
 const MAX_ITERATIONS: usize = 10_000;
 
+/// Problems with at least this many parameters never allocate the full
+/// jacobian. Each residual only depends on a few parameter blocks, so J^T J
+/// can be summed up directly from the small per residual block gradients.
+const BLOCK_SPARSE_MIN_PARAMS: usize = 200;
+
 
 pub trait ResidualBlockFunction {
     fn len(&self) -> usize;
@@ -117,7 +122,13 @@ struct ParamsState {
     params: VectorXd,
     error: VectorXd,
     error_sum: f64,
+    /// Empty if 'block_gradients' is used.
     jacobian: MatrixXd,
+
+    /// Gradients of all residual blocks one after another (see
+    /// BLOCK_SPARSE_MIN_PARAMS), otherwise empty.
+    block_gradients: Vec<f64>,
+
     cache: Option<(MatrixXd, VectorXd)>
 }
 
@@ -285,8 +296,17 @@ impl<'a> NonLinearSolver<'a> {
 
         let mut error_sum = 0.0;
 
+        let block_sparse = self.use_block_sparse();
+        let mut block_gradients = vec![];
+
         // Each row is the gradients of each parameter for a single point.
-        let mut jacobian = MatrixXd::zero_with_shape(self.num_residuals, self.initial_params.len());
+        let mut jacobian = {
+            if block_sparse {
+                MatrixXd::zero_with_shape(0, 0)
+            } else {
+                MatrixXd::zero_with_shape(self.num_residuals, self.initial_params.len())
+            }
+        };
 
         // Temporary variables used when computing residual blocks.
         let mut current_params = vec![];
@@ -298,7 +318,7 @@ impl<'a> NonLinearSolver<'a> {
 
             let errors_slice = &mut error.as_mut()[residual_block.offset..(residual_block.offset + residual_block.len)];
 
-            if residual_block.param_blocks.len() == 1 {
+            if residual_block.param_blocks.len() == 1 && !block_sparse {
                 let param_block_idx = residual_block.param_blocks[0];
                 let params_spec = &self.param_blocks[param_block_idx];
                 let params_slice = &params.as_ref()[
@@ -327,14 +347,18 @@ impl<'a> NonLinearSolver<'a> {
 
                 residual_block.f.calculate(&current_params, errors_slice, &mut current_gradients);
 
-                let mut j = 0;
-                for i in 0..residual_block.len {
-                    for param_block_idx in &residual_block.param_blocks {
-                        let params_spec = &self.param_blocks[*param_block_idx];
+                if block_sparse {
+                    block_gradients.extend_from_slice(&current_gradients);
+                } else {
+                    let mut j = 0;
+                    for i in 0..residual_block.len {
+                        for param_block_idx in &residual_block.param_blocks {
+                            let params_spec = &self.param_blocks[*param_block_idx];
 
-                        for param_i in 0..params_spec.len {
-                            jacobian[(residual_block.offset + i, params_spec.offset + param_i)] = current_gradients[j];
-                            j += 1;
+                            for param_i in 0..params_spec.len {
+                                jacobian[(residual_block.offset + i, params_spec.offset + param_i)] = current_gradients[j];
+                                j += 1;
+                            }
                         }
                     }
                 }
@@ -355,8 +379,93 @@ impl<'a> NonLinearSolver<'a> {
             error,
             error_sum,
             jacobian,
+            block_gradients,
             cache: None,
         }
+    }
+
+    fn use_block_sparse(&self) -> bool {
+        self.initial_params.len() >= BLOCK_SPARSE_MIN_PARAMS
+    }
+
+    /// Calculates (J^T J, J^T error) over all non-frozen parameters.
+    fn normal_equations(&self, state: &ParamsState, num_unfrozen: usize) -> (MatrixXd, VectorXd) {
+        let mut a = MatrixXd::zero_with_shape(num_unfrozen, num_unfrozen);
+        let mut b = VectorXd::zero_with_shape(num_unfrozen, 1);
+
+        // Offset of each non-frozen parameter block in the output.
+        let mut offsets = vec![];
+        let mut next_offset = 0;
+        for param_spec in &self.param_blocks {
+            if param_spec.frozen {
+                offsets.push(None);
+            } else {
+                offsets.push(Some(next_offset));
+                next_offset += param_spec.len;
+            }
+        }
+
+        let mut gradients_offset = 0;
+
+        // (index in the residual block's gradients, index in the output)
+        let mut columns = vec![];
+
+        for residual_block in &self.residual_blocks {
+            columns.clear();
+            let mut num_params = 0;
+            for param_block_idx in &residual_block.param_blocks {
+                let len = self.param_blocks[*param_block_idx].len;
+                if let Some(offset) = offsets[*param_block_idx] {
+                    for i in 0..len {
+                        columns.push((num_params + i, offset + i));
+                    }
+                }
+                num_params += len;
+            }
+
+            for i in 0..residual_block.len {
+                let row = &state.block_gradients[gradients_offset..(gradients_offset + num_params)];
+                gradients_offset += num_params;
+
+                let error = state.error[residual_block.offset + i];
+
+                for (in_1, out_1) in columns.iter().cloned() {
+                    let v = row[in_1];
+                    b[out_1] += v * error;
+                    for (in_2, out_2) in columns.iter().cloned() {
+                        a[(out_1, out_2)] += v * row[in_2];
+                    }
+                }
+            }
+        }
+
+        (a, b)
+    }
+
+    fn calculate_step_block_sparse(&self, state: &mut ParamsState, dampening: f64, num_unfrozen: usize) -> VectorXd {
+        if state.cache.is_none() {
+            state.cache = Some(self.normal_equations(state, num_unfrozen));
+        }
+        let (a, b) = state.cache.as_ref().unwrap();
+
+        let mut step = VectorXd::zero_with_shape(num_unfrozen, 1);
+
+        // Same approximation as in calculate_step().
+        if self.gradient_descent || dampening >= 1000.0 {
+            for i in 0..num_unfrozen {
+                step[i] = b[i] / (a[(i, i)] * dampening);
+            }
+            return step;
+        }
+
+        let mut a = a.clone();
+        for i in 0..num_unfrozen {
+            a[(i, i)] *= 1.0 + dampening;
+        }
+
+        // On failure the step stays zero.
+        vision_ffi::solve_sparse_ldlt(a.as_ref(), b.as_ref(), step.as_mut());
+        step
     }
 
     // NOTE: The state is just mutable here to support caching intermediate products.
@@ -370,9 +479,13 @@ impl<'a> NonLinearSolver<'a> {
             num_unfrozen += param_spec.len;
         }
         
+        let block_sparse = self.use_block_sparse();
+
         // Extract all non-frozen parameter columns from the jacobian matrix.
-        let mut jacobian_thin = MatrixXd::zero_with_shape(self.num_residuals, num_unfrozen);
-        {
+        let mut jacobian_thin = MatrixXd::zero_with_shape(
+            if block_sparse { 0 } else { self.num_residuals },
+            if block_sparse { 0 } else { num_unfrozen });
+        if !block_sparse {
             let mut input_i = 0;
             let mut output_i = 0;
             for param_spec in &self.param_blocks {
@@ -390,7 +503,9 @@ impl<'a> NonLinearSolver<'a> {
         }
 
         let step_thin = {
-            if self.gradient_descent || dampening >= 1000.0 {
+            if block_sparse {
+                self.calculate_step_block_sparse(state, dampening, num_unfrozen)
+            } else if self.gradient_descent || dampening >= 1000.0 {
                 // At high dampening, the step can be approximated as gradient descent:
                 // 'step = (1/dampening) J^transpose * error'
 
@@ -596,6 +711,59 @@ mod tests {
 
         let solution = solver.solve();
         assert_eq!(solution.params, &[1.0, 2.0]);
+    }
+
+    // Model is 'y = A_i x + B_i + C x^2 + D'
+    struct SharedParamsResidual {
+        x: f64,
+        y: f64,
+    }
+
+    impl ResidualBlockFunction for SharedParamsResidual {
+        fn len(&self) -> usize {
+            1
+        }
+
+        fn calculate(&self, params: &[f64], out: &mut [f64], gradient: &mut [f64]) {
+            let x = self.x;
+            out[0] = self.y - (params[0] * x + params[1] + params[2] * x * x + params[3]);
+            gradient.copy_from_slice(&[x, 1.0, x * x, 1.0]);
+        }
+    }
+
+    #[test]
+    fn solve_block_sparse_works() {
+        const NUM_LINES: usize = 150;
+
+        let mut solver = NonLinearSolver::new();
+
+        let line_params = (0..NUM_LINES)
+            .map(|_| solver.add_parameter_block(&[0.0, 0.0], LinearParameterBlock::default()))
+            .collect::<Vec<_>>();
+        let frozen_param = solver.add_parameter_block(&[5.0], LinearParameterBlock::default());
+        let shared_param = solver.add_parameter_block(&[0.0], LinearParameterBlock::default());
+        solver.freeze_parameter_block(frozen_param);
+
+        for (i, line) in line_params.iter().enumerate() {
+            for x in [-2.0, -1.0, 0.0, 1.0, 2.0] {
+                solver.add_residual_block(
+                    &[*line, shared_param, frozen_param],
+                    SharedParamsResidual {
+                        x,
+                        y: (i as f64) * x + 1.0 + 3.0 * x * x + 5.0,
+                    });
+            }
+        }
+
+        assert!(solver.use_block_sparse());
+
+        let solution = solver.solve();
+        for i in 0..NUM_LINES {
+            assert!((solution.params[2 * i] - (i as f64)).abs() < 1e-2);
+            assert!((solution.params[2 * i + 1] - 1.0).abs() < 1e-2);
+        }
+        assert_eq!(solution.params[2 * NUM_LINES], 5.0);
+        assert!((solution.params[2 * NUM_LINES + 1] - 3.0).abs() < 1e-2);
     }
 
 }
