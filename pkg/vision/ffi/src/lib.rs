@@ -28,3 +28,19 @@ pub fn solve_sparse_ldlt(a: &[f64], b: &[f64], x: &mut [f64]) -> bool {
 
     success == 1
 }
+
+pub fn solve_sparse_ldlt_entries(rows: &[i32], cols: &[i32], values: &[f64], b: &[f64], x: &mut [f64]) -> bool {
+    let success = unsafe {
+        bindings::solve_sparse_ldlt_entries(
+            rows.as_ptr(),
+            cols.as_ptr(),
+            values.as_ptr(),
+            values.len() as std::os::raw::c_int,
+            b.as_ptr(),
+            x.len() as std::os::raw::c_int,
+            x.as_mut_ptr()
+        )
+    };
+
+    success == 1
+}

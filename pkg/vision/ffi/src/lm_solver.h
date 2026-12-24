@@ -21,6 +21,18 @@ int solve_sparse_ldlt(
     double* x_ptr
 );
 
+// Same as solve_sparse_ldlt but 'A' is given as a list of its non-zero entries.
+// Only entries in the lower triangle are used.
+int solve_sparse_ldlt_entries(
+    const int* rows_ptr,
+    const int* cols_ptr,
+    const double* values_ptr,
+    int num_entries,
+    const double* b_ptr,
+    int cols,
+    double* x_ptr
+);
+
 #ifdef __cplusplus
 }
 #endif

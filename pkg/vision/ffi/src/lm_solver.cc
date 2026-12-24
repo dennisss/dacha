@@ -1,6 +1,7 @@
 #include <Eigen/Dense>
 #include <Eigen/Sparse>
 #include <Eigen/SparseCholesky>
+#include <vector>
 
 extern "C" {
 
@@ -57,6 +58,39 @@ extern "C" {
         Eigen::Map<Eigen::VectorXd> x(x_ptr, cols);
         x = solver.solve(b);
         
+        return 1; // Success
+    }
+
+    int solve_sparse_ldlt_entries(
+        const int* rows_ptr,
+        const int* cols_ptr,
+        const double* values_ptr,
+        int num_entries,
+        const double* b_ptr,
+        int cols,
+        double* x_ptr
+    ) {
+        std::vector<Eigen::Triplet<double>> entries;
+        entries.reserve(num_entries);
+        for (int i = 0; i < num_entries; i++) {
+            entries.emplace_back(rows_ptr[i], cols_ptr[i], values_ptr[i]);
+        }
+
+        using SpMat = Eigen::SparseMatrix<double, Eigen::RowMajor>;
+        SpMat A(cols, cols);
+        A.setFromTriplets(entries.begin(), entries.end());
+
+        Eigen::SimplicialLDLT<SpMat> solver;
+        solver.compute(A);
+
+        if (solver.info() != Eigen::Success) {
+            return 0; // Failure
+        }
+
+        Eigen::Map<const Eigen::VectorXd> b(b_ptr, cols);
+        Eigen::Map<Eigen::VectorXd> x(x_ptr, cols);
+        x = solver.solve(b);
+
         return 1; // Success
     }
 }
