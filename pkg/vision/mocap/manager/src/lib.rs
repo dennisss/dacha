@@ -9,6 +9,7 @@ mod aux_rpc_server;
 mod checkerboard;
 pub mod calibration;
 pub mod matching;
+mod frame_queue;
 mod alpha_beta;
 mod kalman;
 pub mod wand;

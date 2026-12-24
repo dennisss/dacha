@@ -468,6 +468,12 @@ impl BlobMatcher {
     /// Does forward prediction of each old point's new position and do fast initial matching
     /// to 2d blobs based on that position before
     fn propagate_old_points(&mut self, current_results: &ReadBlobsResponse, proposals: &mut Vec<TrackedPointProposal>) {
+        // The camera clocks were changed so the old points can't be continued.
+        if current_results.frame_timestamp() < self.last_predicted_time {
+            self.last_3d_points.clear();
+            self.last_predicted_time = current_results.frame_timestamp();
+        }
+
         let dt = Duration::from_nanos(current_results.frame_timestamp() - self.last_predicted_time).as_secs_f64();
         self.last_predicted_time = current_results.frame_timestamp();
 
