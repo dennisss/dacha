@@ -503,9 +503,9 @@ mod tests {
     #[test]
     fn huffman_tree_test() {
         let mut tree = HuffmanTree::new();
-        tree.insert(5, "001".try_into().unwrap()).unwrap();
-        tree.insert(2, "01".try_into().unwrap()).unwrap();
-        tree.insert(3, "0000".try_into().unwrap()).unwrap();
+        tree.insert::<Vec<u8>>(5, "001".try_into().unwrap()).unwrap();
+        tree.insert::<Vec<u8>>(2, "01".try_into().unwrap()).unwrap();
+        tree.insert::<Vec<u8>>(3, "0000".try_into().unwrap()).unwrap();
 
         let data = vec![0b01000000, 0b00000001];
         let mut c = std::io::Cursor::new(data);

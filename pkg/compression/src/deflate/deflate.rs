@@ -234,7 +234,7 @@ impl Deflater {
             i += n;
             nread += n;
 
-            Self::compress_chunk(self.window.as_mut(), chunk, &mut strm, i == input.len())?
+            Self::compress_chunk(self.window.as_mut(), chunk, &mut strm, end_of_input && i == input.len())?
         }
 
         // Save remainder into the internal input buffer
