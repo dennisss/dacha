@@ -38,6 +38,20 @@ TODO: Need to support calibration using a subset of cameras if we need to disabl
 */
 
 
+/// A camera's view of the wand is removed if its RMS error is larger than both of
+/// these limits (in pixels / as a multiple of the median of all views).
+const MIN_OUTLIER_ERROR: f64 = 0.3;
+const OUTLIER_MEDIAN_RATIO: f64 = 5.0;
+
+const MAX_OUTLIER_ROUNDS: usize = 8;
+
+/// If the RMS error (in pixels) is still larger than this after removing outliers, the
+/// recording isn't usable and removing even more views doesn't help.
+const MAX_OUTLIER_SEARCH_ERROR: f64 = 5.0;
+
+/// Outliers are only removed if every camera keeps at least this many views.
+const MIN_VIEWS_PER_CAMERA: usize = 20;
+
 pub struct WandingCalibrationSolver {
     config: MocapManagerConfig,
     camera_intrinsics: HashMap<u64, CameraIntrinsicsModel, FastHasherBuilder>,
@@ -125,6 +139,10 @@ struct OptimizeResult {
     /// If the wand was refined, the optimized marker positions (in the same
     /// frame as wand_reference_points()).
     refined_wand_points: Option<Vec<Vector3d>>,
+
+    /// Mean squared error (in pixels) of each view of the wand. The key is the index
+    /// of the frame and the camera id.
+    view_errors: HashMap<(usize, u64), f64, FastHasherBuilder>,
 }
 
 
@@ -255,9 +273,36 @@ impl WandingCalibrationSolver {
         let (anchor_camera_id, camera_initial_extrinsics) = self.extract_initial_extrinsics_pnp(&mut data)?;
 
         println!("Optimizing...");
-        let mut solution = self.optimize(
-            &data, anchor_camera_id, &camera_initial_extrinsics, &self.camera_intrinsics, false, false
-        )?.solution;
+        let mut extrinsics = camera_initial_extrinsics;
+        let mut intrinsics = self.camera_intrinsics.clone();
+        let mut solution = None;
+
+        // First only solve for the camera positions. Wrong wand detections stick out
+        // clearly as they can't be explained by bending the intrinsics.
+        for freeze_intrinsics in [true, false] {
+            for round in 1..=MAX_OUTLIER_ROUNDS {
+                let result = self.optimize(
+                    &data, anchor_camera_id, &extrinsics, &intrinsics, freeze_intrinsics, false, false
+                )?;
+
+                // Continue from the current solution.
+                for p in &result.solution.params {
+                    extrinsics.insert(p.id, p.extrinsics.clone());
+                    intrinsics.insert(p.id, p.intrinsics.clone());
+                }
+                let error = result.solution.error;
+                solution = Some(result.solution);
+
+                // The final solution must always match the remaining data.
+                if round == MAX_OUTLIER_ROUNDS
+                    || (!freeze_intrinsics && !(error < MAX_OUTLIER_SEARCH_ERROR))
+                    || !remove_outlier_views(&mut data, &result.view_errors, extrinsics.len()) {
+                    break;
+                }
+            }
+        }
+
+        let mut solution = solution.unwrap();
 
         self.processed = Some(ProcessedData {
             frames: data,
@@ -292,11 +337,11 @@ impl WandingCalibrationSolver {
 
         println!("Refining: residuals with the configured wand...");
         let before = self.optimize(
-            &processed.frames, processed.anchor_camera_id, &extrinsics, &intrinsics, false, true)?;
+            &processed.frames, processed.anchor_camera_id, &extrinsics, &intrinsics, false, false, true)?;
 
         println!("Refining: optimizing the wand markers...");
         let mut after = self.optimize(
-            &processed.frames, processed.anchor_camera_id, &extrinsics, &intrinsics, true, true)?;
+            &processed.frames, processed.anchor_camera_id, &extrinsics, &intrinsics, false, true, true)?;
 
         let reference_points = wand_reference_points(self.config.wand())?;
         let mut refined_points = after.refined_wand_points.take()
@@ -709,11 +754,10 @@ impl WandingCalibrationSolver {
         anchor_camera_id: u64,
         camera_initial_extrinsics: &HashMap<u64, CameraExtrinsics, FastHasherBuilder>,
         camera_initial_intrinsics: &HashMap<u64, CameraIntrinsicsModel, FastHasherBuilder>,
+        freeze_intrinsics: bool,
         refine_wand: bool,
         compute_marker_residuals: bool,
     ) -> Result<OptimizeResult> {
-        // TODO: Use something like a Huber/Cauchy loss to reduce sensitivity to outliers if we
-        // messed up want detection.
         let mut solver = BundleAdjustmentSolver::new();
 
         let wand_points = wand_reference_points(self.config.wand())?;
@@ -762,7 +806,9 @@ impl WandingCalibrationSolver {
             );
             // TODO: If we know that initial intrinsics were calibrated from this camera
             // without modifications, contrain how much the intrinsics are allowed to change.
-            // solver.freeze_camera_intrinsics(idx);
+            if freeze_intrinsics {
+                solver.freeze_camera_intrinsics(idx);
+            }
 
             camera_id_to_index.insert(*id, idx);
         }
@@ -935,6 +981,18 @@ impl WandingCalibrationSolver {
             params: vec![],
         };
 
+        let mut view_errors = HashMap::<(usize, u64), f64, FastHasherBuilder>::default();
+        {
+            let index_to_camera_id = camera_id_to_index.iter()
+                .map(|(id, idx)| (*idx, *id)).collect::<HashMap<usize, u64>>();
+            for r in solution.object_point_view_residuals() {
+                // Objects are added in the order of 'data'.
+                let key = (r.object_idx, index_to_camera_id[&r.camera_idx]);
+                *view_errors.entry(key).or_insert(0.0) +=
+                    r.residual.norm_squared() / (NUM_WAND_MARKERS as f64);
+            }
+        }
+
         for (cam_id, cam_idx) in camera_id_to_index {
             out.params.push(CameraParameters {
                 id: cam_id,
@@ -950,6 +1008,7 @@ impl WandingCalibrationSolver {
             solution: out,
             marker_residuals,
             refined_wand_points,
+            view_errors,
         })
     }
 
@@ -1104,6 +1163,57 @@ impl WandingCalibrationSolver {
         Ok(())
     }
 
+}
+
+/// Removes all camera views with an unusually large error and all frames which are not
+/// seen by at least 2 cameras afterwards. Returns whether anything was removed.
+fn remove_outlier_views(
+    data: &mut Vec<FrameData>,
+    view_errors: &HashMap<(usize, u64), f64, FastHasherBuilder>,
+    num_cameras: usize,
+) -> bool {
+    let mut sorted = view_errors.values().cloned().collect::<Vec<_>>();
+    if sorted.is_empty() {
+        return false;
+    }
+    sorted.sort_by(|a, b| a.total_cmp(b));
+
+    let median = sorted[sorted.len() / 2].sqrt();
+    let limit = MIN_OUTLIER_ERROR.max(OUTLIER_MEDIAN_RATIO * median);
+
+    let is_outlier = |frame_i: usize, camera_id: u64| {
+        view_errors.get(&(frame_i, camera_id)).map(|e| e.sqrt() > limit).unwrap_or(false)
+    };
+
+    let num_outliers = view_errors.keys().filter(|(i, id)| is_outlier(*i, *id)).count();
+    println!("Outliers: median {:.3} px, limit {:.3} px, {} of {} views",
+        median, limit, num_outliers, view_errors.len());
+    if num_outliers == 0 {
+        return false;
+    }
+
+    // Don't lose a camera because of this.
+    let mut views_per_camera = HashMap::<u64, usize>::default();
+    for (i, frame) in data.iter().enumerate() {
+        let good = frame.cameras.keys().cloned().filter(|id| !is_outlier(i, *id)).collect::<Vec<_>>();
+        if good.len() >= 2 {
+            for id in good {
+                *views_per_camera.entry(id).or_insert(0) += 1;
+            }
+        }
+    }
+    if views_per_camera.len() < num_cameras
+        || views_per_camera.values().any(|n| *n < MIN_VIEWS_PER_CAMERA) {
+        println!("=> Not enough views left for some cameras, keeping all views");
+        return false;
+    }
+
+    for (i, frame) in data.iter_mut().enumerate() {
+        frame.cameras.retain(|id, _| !is_outlier(i, *id));
+    }
+    data.retain(|frame| frame.cameras.len() >= 2);
+
+    true
 }
 
 fn pattern_positions_distinct(a: &BlobPatternMatch, b: &BlobPatternMatch) -> bool {
