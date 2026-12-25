@@ -80,6 +80,10 @@ message WandingCalibrationResult {
     // Present once a RefineWandingCalibrationCommand finished. If it
     // succeeded, applying the calibration uses the refined cameras and wand.
     WandRefinementResult refinement = 4;
+
+    // Cameras which could not be calibrated (e.g. disabled, not connected or never saw the wand).
+    // Applying the calibration removes their old extrinsics as they don't fit to the new ones.
+    repeated fixed64 uncalibrated_cameras = 5;
 }
 
 message WandingCalibrationState {

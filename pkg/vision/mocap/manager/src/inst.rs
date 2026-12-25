@@ -716,6 +716,11 @@ impl MocapManagerInner {
                     None => return Err(err_msg("Not processed yet"))
                 };
 
+                let camera_ids = patch.per_camera().iter().map(|c| c.camera_id()).collect::<Vec<_>>();
+                lock!(config <= self.shared.config.write().await?, {
+                    config.retain_camera_extrinsics(&camera_ids);
+                });
+
                 self.apply_config_patch(&patch).await?;
 
                 // Exit calibration mode.

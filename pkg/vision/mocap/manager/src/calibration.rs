@@ -33,8 +33,6 @@ use crate::config::*;
 /*
 TODO: Eventually do full spatial dedupping instead of just looking at the previous matched frame.
 
-TODO: Need to support calibration using a subset of cameras if we need to disable some (or just all that have data).
-
 */
 
 
@@ -188,11 +186,11 @@ impl WandingCalibrationSolver {
         let mut found_wand = false;
 
         for cam in entry.blobs().cameras() {
-            let intrinsics = self.camera_intrinsics.get(&cam.camera_id())
-                .ok_or_else(|| format_err!(
-                    "Missing intrinsics for camera: {}",
-                    entity_id_to_string(cam.camera_id()).unwrap()
-                ))?;
+            // Cameras without intrinsics can't be calibrated (see uncalibrated_cameras()).
+            let intrinsics = match self.camera_intrinsics.get(&cam.camera_id()) {
+                Some(v) => v,
+                None => continue
+            };
 
             let m = match BlobPatternFinder::find_t_wand(self.config.wand(), self.config.sphere_projection_filter(), intrinsics, cam.results()) {
                 Some(v) => v,
@@ -271,6 +269,9 @@ impl WandingCalibrationSolver {
         // Initialize rough camera extrinsics guesses.
         println!("Extract initial extrinsics...");
         let (anchor_camera_id, camera_initial_extrinsics) = self.extract_initial_extrinsics_pnp(&mut data)?;
+
+        // Cameras which never saw the wand together with the other ones can't be calibrated.
+        data.retain(|frame| frame.cameras.keys().all(|id| camera_initial_extrinsics.contains_key(id)));
 
         println!("Optimizing...");
         let mut extrinsics = camera_initial_extrinsics;
@@ -1012,6 +1013,16 @@ impl WandingCalibrationSolver {
         })
     }
 
+    /// Cameras which are enabled or have old extrinsics but are not part of the given solution
+    /// (e.g. because they were disabled, not connected or never saw the wand).
+    pub fn uncalibrated_cameras(&self, params: &[CameraParameters]) -> Vec<u64> {
+        self.config.per_camera().iter()
+            .filter(|c| c.enabled() || c.has_extrinsics())
+            .map(|c| c.camera_id())
+            .filter(|id| !params.iter().any(|p| p.id == *id))
+            .collect()
+    }
+
     // MAkes 
     fn align_extrinsics(
         &self,
@@ -1034,14 +1045,16 @@ impl WandingCalibrationSolver {
                 continue;
             }
 
-            let extrinsics = &camera_params.iter().find(|p| p.id == cam_id)
-                .ok_or_else(|| err_msg("Camera not declared in system_state"))?
-                .extrinsics;
+            // Enabled cameras without any usable images are not calibrated.
+            let extrinsics = match camera_params.iter().find(|p| p.id == cam_id) {
+                Some(p) => &p.extrinsics,
+                None => continue
+            };
 
             let r = from_axis_angle(&extrinsics.rotation);
 
             if !cam.camera_status().accelerometer().has_value() {
-                return Err(err_msg("Camera missing accelerometer vector"));
+                continue;
             }
 
             let proto = cam.camera_status().accelerometer().value();
@@ -1050,6 +1063,10 @@ impl WandingCalibrationSolver {
             let v: Vector3d = r.transpose() * accel_vec.normalized();
             up_vector += v;
             num_cams += 1;
+        }
+
+        if num_cams == 0 {
+            return Err(err_msg("No calibrated camera has an accelerometer vector"));
         }
 
         up_vector /= (num_cams as f64);
@@ -1251,4 +1268,64 @@ struct FrameCameraData {
     points_3d: Vec<Vector3d>,
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
 
+    /// Camera 1 and 2 are calibrated, 3 is enabled but not connected, 4 is connected but disabled.
+    fn example() -> (WandingCalibrationSolver, Vec<CameraParameters>) {
+        let mut status = MocapManagerStatus::default();
+        for id in 1..=4 {
+            let c = status.config_mut().new_per_camera();
+            c.set_camera_id(id as u64);
+            c.set_enabled(id != 4);
+            c.set_extrinsics(CameraExtrinsics::default().to_proto());
+
+            let c = status.new_cameras();
+            c.set_id(id as u64);
+            if id != 3 {
+                c.camera_status_mut().accelerometer_mut().set_value(vec3d(0., -1., 0.).to_proto());
+            }
+        }
+
+        let params = (1..=2).map(|id| CameraParameters {
+            id,
+            intrinsics: CameraIntrinsicsModel {
+                focal_length: vec2d(1000., 1000.), center: vec2d(960., 600.), k1: 0., k2: 0.
+            },
+            extrinsics: CameraExtrinsics {
+                rotation: Vector3d::zero(),
+                translation: vec3d(id as f64, 0., 0.)
+            }
+        }).collect();
+
+        let mut solver = WandingCalibrationSolver::new(status.config().clone(), Default::default());
+        solver.set_initial_status(status);
+        (solver, params)
+    }
+
+    #[test]
+    fn cameras_without_images_do_not_stop_the_calibration() {
+        let (solver, mut params) = example();
+        solver.align_extrinsics(&mut params).unwrap();
+
+        // The accelerometers of the two calibrated cameras define the up direction.
+        for p in &params {
+            let up = from_axis_angle(&p.extrinsics.rotation) * vec3d(0., 0., 1.);
+            assert!((up - vec3d(0., -1., 0.)).norm() < 1e-6);
+        }
+
+        assert_eq!(solver.uncalibrated_cameras(&params), vec![3, 4]);
+    }
+
+    #[test]
+    fn alignment_needs_at_least_one_accelerometer() {
+        let (mut solver, mut params) = example();
+        let mut status = solver.initial_system_state.clone().unwrap();
+        for c in status.cameras_mut() {
+            c.camera_status_mut().clear_accelerometer();
+        }
+        solver.set_initial_status(status);
+        assert!(solver.align_extrinsics(&mut params).is_err());
+    }
+}
