@@ -2576,8 +2576,8 @@ files: [
     },
     {
         path: "pkg/vision/mocap/boards/led/r7_wide/plot.zip"
-        size: 184856
-        sha256_sum: "99e65b9361423ed4f5094acf343148a3ed928a3f791eb6b7b3317ad4f2429dc1"
+        size: 187596
+        sha256_sum: "aaebc511b4299051017570a6cfe1956ca2be91bf58ad1f1e7a9c07774d116f36"
     },
     {
         path: "pkg/vision/mocap/boards/legacy/pi_mocap/board-r1/plot/board-latest-B_Cu.gbl"
