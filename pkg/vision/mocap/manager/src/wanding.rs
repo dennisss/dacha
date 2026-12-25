@@ -55,6 +55,19 @@ struct State {
 
     refine_requested: bool,
     refinement: Option<Result<WandRefinement, ()>>,
+
+    /// Set once the WandingCalibrationMode is dropped (calibration applied or
+    /// cancelled). No more results will be produced after this.
+    cancelled: bool,
+}
+
+impl Drop for WandingCalibrationMode {
+    fn drop(&mut self) {
+        // Unblocks the futures returned by finish() and refine().
+        let _ = self.shared.state.apply(|state| {
+            state.cancelled = true;
+        });
+    }
 }
 
 impl WandingCalibrationMode {
@@ -118,7 +131,7 @@ impl WandingCalibrationMode {
 
     /// Stops recording data and proceeds with finishing the calibration.
     ///
-    /// Blocks until the process is complete.
+    /// Blocks until the process is complete or the calibration is cancelled.
     pub fn finish(&self) -> impl Future<Output=()> + 'static {
         self.shared.state.apply(|state| {
             state.stopping = true;
@@ -128,7 +141,7 @@ impl WandingCalibrationMode {
 
         async move {
             loop {
-                let done = shared.state.apply(|state| state.result.is_some()).unwrap();
+                let done = shared.state.apply(|state| state.result.is_some() || state.cancelled).unwrap();
                 if done {
                     break;
                 }
@@ -140,7 +153,8 @@ impl WandingCalibrationMode {
 
     /// After processing, starts measuring the wand marker positions.
     ///
-    /// The returned future blocks until that is complete.
+    /// The returned future blocks until that is complete or the calibration is
+    /// cancelled.
     pub fn refine(&self) -> Result<impl Future<Output=()> + 'static> {
         self.shared.state.apply(|state| {
             match &state.result {
@@ -156,7 +170,7 @@ impl WandingCalibrationMode {
 
         Ok(async move {
             loop {
-                let done = shared.state.apply(|state| state.refinement.is_some()).unwrap();
+                let done = shared.state.apply(|state| state.refinement.is_some() || state.cancelled).unwrap();
                 if done {
                     break;
                 }
