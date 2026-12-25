@@ -31,6 +31,21 @@ const BULK_IN_ENDPOINT: u8 = 0x81;
 /// padding.
 const PRINT_HEAD_SIZE: usize = 128;
 
+
+#[derive(Debug, Clone)]
+pub struct LabelPrintOptions {
+    pub concat_pages: bool
+}
+
+impl Default for LabelPrintOptions {
+    fn default() -> Self {
+        Self {
+            concat_pages: false
+        }
+    }
+}
+
+
 /// TODO: Properly implement all the error flows in
 /// cv_pth500p700e500_eng_raster_111
 ///
@@ -190,7 +205,7 @@ impl LabelMaker {
     ///
     /// TODO: Support cancelling a print by sending an Invalidate/Initialize
     /// command sequence.
-    pub async fn print(&mut self, pages: &[Image<u8>]) -> Result<()> {
+    pub async fn print(&mut self, pages: &[Image<u8>], options: &LabelPrintOptions) -> Result<()> {
         /*
         On the PT-P700, one raster line is '128 pins'
         - Uncompressed this is encoded as 16 bytes where each bit is a pixel
@@ -281,6 +296,14 @@ impl LabelMaker {
                     let compressed = pack_line_bits(data);
                     command_buffer.raster_transfer(&compressed);
                 }
+            }
+
+            if options.concat_pages && page_i != raster_images.len() - 1 {
+                for _ in 0..(3*tape.margin) {
+                    command_buffer.raster_zero();
+                }
+
+                continue;
             }
 
             if page_i == raster_images.len() - 1 {

@@ -4,6 +4,7 @@ import { Channel } from "pkg/web/lib/rpc";
 import { deep_copy } from "pkg/web/lib/utils";
 import { Button } from "pkg/web/lib/button";
 import { PageImageWrapperComponent } from "./page";
+import { PropertiesTable } from "pkg/cnc/monitor/js/properties_table";
 
 interface AppState {
     devices: any[] | null;
@@ -13,6 +14,8 @@ interface AppState {
     page_input: PageInput;
 
     preview_data: PreviewData | null;
+
+    concat: boolean;
 }
 
 interface PageInput {
@@ -33,7 +36,8 @@ class App extends React.Component<{}, AppState> {
         devices: null,
         selected_device_id: '',
         page_input: this._default_page_input(1),
-        preview_data: null
+        preview_data: null,
+        concat: false,
     };
 
     _last_revision: number = 1;
@@ -111,7 +115,8 @@ class App extends React.Component<{}, AppState> {
         try {
             let res = await this._channel.call('labeler.Labeler', 'Print', {
                 device_id: this.state.selected_device_id,
-                pages: page_input.pages
+                pages: page_input.pages,
+                concat_pages: this.state.concat
             });
 
             // TODO: check status code.
@@ -139,12 +144,29 @@ class App extends React.Component<{}, AppState> {
     _render_pages(selected_device: any) {
         let pages = this.state.page_input.pages;
 
+        let properties = [
+            {
+                name: "Concatenate Pages",
+                value: (
+                    <input className="form-check-input" type="checkbox"
+                        checked={this.state.concat} onChange={(e) => {
+                            let checked = e.target.checked;
+                            this.setState({ concat: checked });
+                        }} />
+                )
+            }
+        ];
+
         return (
             <div>
                 <div>
                     {pages.map((page, i) => {
                         return this._render_single_page(page, i, selected_device);
                     })}
+                </div>
+
+                <div>
+                    <PropertiesTable properties={properties} />
                 </div>
 
                 <div style={{ display: "flex", paddingTop: 20 }}>

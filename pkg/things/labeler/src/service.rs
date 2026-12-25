@@ -188,9 +188,15 @@ impl LabelerImpl {
         }
 
         if !request.dry_run() {
+            let mut options = ptouch::LabelPrintOptions::default();
+
+            if request.concat_pages() {
+               options.concat_pages = true;
+            }
+
             // TODO: Make non-interruptable.
             lock_async!(inst <= entry.inst.lock().await?, {
-                inst.print(&rendered_pages).await
+                inst.print(&rendered_pages, &options).await
             })?;
         }
 

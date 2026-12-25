@@ -40,6 +40,9 @@ message PrintLabelRequest {
 
     // If true, we will only render the pages but nothing will be printed.
     bool dry_run = 3;
+
+    // If true, print all the pages one after the other with no cuts.
+    bool concat_pages = 4;
 }
 
 message PrintLabelResponse {
