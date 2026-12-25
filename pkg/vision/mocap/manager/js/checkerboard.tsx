@@ -12,6 +12,7 @@ import { camera_orientation } from "../../camera/js/orientation";
 import { entity_id_to_string } from "./utils";
 import { PropertiesTable } from "pkg/cnc/monitor/js/properties_table";
 import { FrameViewer } from "./frame_viewer";
+import { GamepadPressWatcher } from "./gamepad";
 
 
 export interface CheckerboardPageProps {
@@ -33,13 +34,31 @@ export class CheckerboardPage extends React.Component<CheckerboardPageProps, Che
         pending_config: null,
     }
 
+    _gamepad_watcher: GamepadPressWatcher;
+
     constructor(props: CheckerboardPageProps) {
         // TODO: Need to leave this page if not currently calibrating.
 
         super(props);
         this._get_status();
+
+
+        this._gamepad_watcher = new GamepadPressWatcher(() => {
+
+            if (this.state.live) {
+                this._click_capture(() => { })
+            } else {
+                this.setState({ live: true })
+            }
+        })
+
         // this._read_blobs();
     }
+
+    componentWillUnmount(): void {
+        this._gamepad_watcher.stop();
+    }
+
 
     _get_status = async () => {
         if (this.props.context.channel.aborted()) {
@@ -153,6 +172,17 @@ export class CheckerboardPage extends React.Component<CheckerboardPageProps, Che
         }
     }
 
+    // TODO: This must also make the button start spinning.
+    _click_capture = (done) => {
+        this._execute({ capture_checkerboard_frame: true }, () => {
+            // TODO: only do on success.
+            let num_frames = (this.state.status.mode.checkerboard_calibration.frames || []).length;
+            this.setState({ live: false, frame_index: num_frames - 1 });
+
+            done();
+        })
+    }
+
     _render_overview(mode) {
 
         function make_button(text, preset, on_click) {
@@ -219,13 +249,7 @@ export class CheckerboardPage extends React.Component<CheckerboardPageProps, Che
                 <CardBody>
                     <div style={{ margin: '0 -5px' }}>
                         {make_button('Capture', 'outline-primary', (done) => {
-                            this._execute({ capture_checkerboard_frame: true }, () => {
-                                // TODO: only do on success.
-                                let num_frames = (this.state.status.mode.checkerboard_calibration.frames || []).length;
-                                this.setState({ live: false, frame_index: num_frames - 1 });
-
-                                done();
-                            })
+                            this._click_capture(done)
                         })}
                         {make_button('Process', 'outline-primary', (done) => {
                             this._execute({ process_checkerboard_calibration: {} }, done)
