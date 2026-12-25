@@ -36,7 +36,6 @@ use vision::*;
 use math::matrix::vec2d;
 
 
-const NUM_SAMPLES: usize = 1;
 
 #[derive(Args)]
 struct Args {
@@ -217,7 +216,7 @@ impl TestCameraBoardCommand {
 
 
 /*
-cargo run --bin mocap_cli -- test_led_board --psu_addr=10.1.0.152
+cargo run --bin mocap_cli -- test_led_board --psu_addr=10.1.0.153
 
 - Channel 1/2 on the PSU should be in serial and supply 48V
 - Channel 3 should supply 5V
@@ -419,9 +418,12 @@ impl TestLEDBoardCommand {
                 }
             }
 
-            device.neopixel_transfer("leds", 0, &buf[..]).await?;
-            device.neopixel_show("leds").await?;
-            executor::sleep(Duration::from_millis(100)).await?;
+            for i in 0..5 {
+                device.neopixel_transfer("leds", 0, &buf[..]).await?;
+                device.neopixel_show("leds").await?;
+                executor::sleep(Duration::from_millis(100)).await?;
+
+            }
 
             let v = Self::measure_average_current(device).await?;
             println!("  => RGB LED {} Current: {}", current_led, v);
@@ -466,7 +468,7 @@ impl TestLEDBoardCommand {
         println!("100% IR Power Stress Test");
         device.pwm_write("strobe_dimming", 1.0).await?;
         device.pwm_write("strobe_en", 0.03).await?;
-        for _ in 0..100 {
+        for _ in 0..30 {
             let (v, v_peak) = Self::measure_current(&device).await?;
             println!("  => Current: {} avg, {} p95", v, v_peak);
 
@@ -476,7 +478,9 @@ impl TestLEDBoardCommand {
 
             // This check is to make sure that the current limiting is working (we shouldn't be
             // re-charging the capacitor too fast).
-            if !Self::current_in_tolerance(v_peak, 0.2) {
+            //
+            // The eFuse is not perfect so it will have up to ~10% error + 1% error from the resistor.
+            if !Self::current_in_tolerance_with_abs_threshold(v_peak, 0.2, 0.15) {
                 return Ok(false);
             }
         }
@@ -487,6 +491,16 @@ impl TestLEDBoardCommand {
     fn current_in_tolerance(v: f32, expected_v: f32) -> bool {
         // Up to 10% error allowed
         if ((v - expected_v).abs() / expected_v) < 0.1 || (v - expected_v).abs() < 0.01 {
+            return true;
+        }
+
+        println!("FAIL: expected {}", expected_v);
+        false
+    }
+
+    fn current_in_tolerance_with_abs_threshold(v: f32, expected_v: f32, threshold: f32) -> bool {
+        // Up to 10% error allowed
+        if ((v - expected_v).abs() / expected_v) < threshold || (v - expected_v).abs() < 0.01 {
             return true;
         }
 

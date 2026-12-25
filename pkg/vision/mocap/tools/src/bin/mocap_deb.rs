@@ -31,6 +31,7 @@ define_arg_command!(Command {
     UpdateCommand = "update",
     BackupCommand = "backup",
     ListCommand = "list",
+    RestartCommand = "restart"
 });
 
 

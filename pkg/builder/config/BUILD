@@ -15,6 +15,11 @@ proto_data(
 )
 
 proto_data(
+    name = "rpi64_pi5",
+    src = "rpi64_pi5.textproto"
+)
+
+proto_data(
     name = "x64",
     src = "x64.textproto"
 )

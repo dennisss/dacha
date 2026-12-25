@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 use std::time::Instant;
 
+use common::hash::FastHasherBuilder;
+
 use math::matrix::{VectorXd, MatrixXd, Vector3d, Matrix3d, Vector2d, vec2d, vec3d};
 use math::matrix::axis_angle::*;
 use math::matrix::cwise_binary_ops::CwiseMulAssign;
@@ -406,7 +408,7 @@ impl<'a> NonLinearSolver<'a> {
     fn normal_equations(&self, state: &ParamsState, num_unfrozen: usize) -> (SparseEntries, VectorXd) {
         // (number of columns, values) of the non-zero blocks in the lower triangle
         // of J^T J by their (row, column) offset.
-        let mut blocks = HashMap::<(usize, usize), (usize, Vec<f64>)>::new();
+        let mut blocks = HashMap::<(usize, usize), (usize, Vec<f64>), FastHasherBuilder>::default();
         let mut b = VectorXd::zero_with_shape(num_unfrozen, 1);
 
         // Offset of each non-frozen parameter block in the output.
