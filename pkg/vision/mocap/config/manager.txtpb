@@ -44,6 +44,7 @@ matching {
     min_num_matches: 3
     min_num_rematches: 2
     max_reprojection_error: 2.0
+    max_view_error: 0.6
     min_marker_distance: 0.015
     ghosting_limit_secs: 0.4
 
