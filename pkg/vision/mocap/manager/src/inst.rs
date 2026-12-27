@@ -9,6 +9,7 @@ use executor::lock;
 use executor::child_task::ChildTask;
 use executor_multitask::{impl_resource_passthrough, ServiceResource, ServiceResourceGroup, BroadcastChannel};
 use cluster_client::ClusterMetaClient;
+use media_camera_proto::media::camera::{PropertiesState, Property};
 use mocap_proto::mocap::*;
 use executor::channel::oneshot;
 use executor::bundle::TaskResultBundle;
@@ -440,6 +441,42 @@ impl MocapManagerInner {
                         Self::save_config(&self.shared).await?;
                     }
                 }
+
+                drop(writer_lock);
+            }
+
+            ExecuteRequestCommandCase::ResetCameraSettings(_) => {
+                let writer_lock = self.shared.config_writer_lock.lock().await?;
+
+                // The defaults of these (e.g. gain) are only known by the cameras.
+                let default_controls = {
+                    let state = self.shared.state.lock().await?.read_exclusive();
+                    let mut out = PropertiesState::default();
+                    if let Some(status) = state.cameras.values().find_map(|c| c.status.as_ref()) {
+                        Self::default_property_states(status.status.camera_controls(), &mut out);
+                    }
+                    out
+                };
+
+                let defaults = lock!(c <= self.shared.config.write().await?, {
+                    c.reset_camera_settings().clone()
+                });
+
+                Self::save_config(&self.shared).await?;
+
+                lock!(camera_config_state <= self.shared.camera_config_state.lock().await?, {
+                    let config = &mut camera_config_state.camera_config;
+                    config.set_exposure_micros(defaults.exposure_micros());
+                    config.set_pixel_threshold(defaults.pixel_threshold());
+                    config.set_strobe_power(defaults.strobe_power());
+                    config.set_mjpeg(defaults.mjpeg().clone());
+                    config.set_leds_on(defaults.leds_on());
+                    config.set_camera_controls(default_controls);
+                    camera_config_state.single_camera_override = None;
+
+                    camera_config_state.camera_config_epoch += 1;
+                    camera_config_state.notify_all();
+                });
 
                 drop(writer_lock);
             }
@@ -925,6 +962,19 @@ impl MocapManagerInner {
 
     async fn apply_config_patch(&self, patch: &MocapManagerConfig) -> Result<()> {
         Self::apply_config_patch_inner(&self.shared, patch).await
+    }
+
+    /// Collects the default values of a property and everything inside of it.
+    fn default_property_states(prop: &Property, out: &mut PropertiesState) {
+        if prop.spec().has_default_value() {
+            let state = out.new_states();
+            state.set_id(prop.id());
+            state.set_current_value(prop.spec().default_value().clone());
+        }
+
+        for child in prop.children() {
+            Self::default_property_states(child, out);
+        }
     }
 
     async fn apply_config_patch_inner(shared: &Shared, patch: &MocapManagerConfig) -> Result<()> {

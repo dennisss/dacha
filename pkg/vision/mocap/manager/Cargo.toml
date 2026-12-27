@@ -27,6 +27,7 @@ http = { path = "../../../http" }
 http_util = { path = "../../../http/util" }
 web = { path = "../../../web" }
 rpc_util = { path = "../../../rpc/util" }
+media_camera_proto = { path = "../../../media/camera/proto" }
 mocap_proto = { path = "../proto" }
 mocap_simulation = { path = "../simulation", optional = true }
 vision = { path = "../../" }

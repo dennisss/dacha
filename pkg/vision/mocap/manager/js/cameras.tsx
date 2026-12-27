@@ -1077,6 +1077,17 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
             </div>
         );
 
+        let controls_header = (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span>Controls (all cameras)</span>
+
+                <Button preset="outline-primary" small={true} disabled={this.state.pending_config != null} onClick={(done) => {
+                    this._execute({ reset_camera_settings: true }, done)
+                }}>
+                    Reset to Defaults
+                </Button>
+            </div>
+        );
 
         let all_enabled = true;
         (status.cameras || []).map((camera) => {
@@ -1163,7 +1174,7 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
                             {this._render_recording_card()}
 
                             {/* TODO: Allow reading/writing just one camera's settings temporarily. */}
-                            <Card header="Controls (all cameras)" style={{ marginBottom: 10 }}>
+                            <Card header={controls_header} style={{ marginBottom: 10 }}>
                                 <CardBody>
                                     {this._render_controls()}
                                 </CardBody>

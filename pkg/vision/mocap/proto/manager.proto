@@ -318,6 +318,9 @@ message ExecuteRequest {
         SaveFactoryIntrinsicsCommand save_factory_intrinsics = 24;
 
         RefineWandingCalibrationCommand refine_wanding_calibration = 25;
+
+        // Restores the default settings of all cameras (except for the frame rate).
+        bool reset_camera_settings = 26;
     }
 }
 
