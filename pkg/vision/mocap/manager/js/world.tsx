@@ -58,10 +58,11 @@ const CONTROLS = [
         setting: new Setting('world.show_skeletons_markers', false),
         viewer_fn: (viewer: MocapWorldViewer, value: boolean) => viewer.setSkeletonMarkersVisible(value)
     },
-
-    /*
-    TODO: Allow hiding ghost points.
-    */
+    {
+        name: 'Show Ghost Points',
+        setting: new Setting('world.show_ghost_points', true),
+        viewer_fn: (viewer: MocapWorldViewer, value: boolean) => viewer.setGhostPointsVisible(value)
+    },
 ];
 
 export class WorldPage extends React.Component<WorldPageProps, WorldPageState> {

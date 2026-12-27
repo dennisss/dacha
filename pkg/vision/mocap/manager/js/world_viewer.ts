@@ -215,6 +215,7 @@ export class MocapWorldViewer {
         this._link_lines = []; // Array of THREE.Line
         this._camera_rays = []; // Array of THREE.Line
         this._camerasVisible = true;
+        this._ghostPointsVisible = true;
         this._rigidBodiesVisible = false;
         this._rigidBodyAxesVisible = false;
         this._rigidBodyModelsVisible = false;
@@ -340,6 +341,11 @@ export class MocapWorldViewer {
 
     setLabelsVisible(visible) {
         this._labels.forEach(label => label.visible = visible);
+    }
+
+    setGhostPointsVisible(visible) {
+        this._ghostPointsVisible = visible;
+        this._points_data.forEach(pt => this._update_point_object(pt));
     }
 
     setCamerasVisible(visible) {
@@ -868,6 +874,10 @@ export class MocapWorldViewer {
         mesh.scale.setScalar(1); // Could scale based on radius if it changes
 
         mesh.material = this._get_point_material(pt);
+
+        // Points which currently aren't seen by any camera.
+        const ghost = !pt.camera_ids || pt.camera_ids.length === 0;
+        mesh.visible = this._ghostPointsVisible || !ghost;
     }
 
     _setup_selection() {
@@ -947,7 +957,7 @@ export class MocapWorldViewer {
         this._raycaster.setFromCamera(mouse, this._camera);
 
         const objectsToTest = [];
-        this._point_meshes.forEach(mesh => objectsToTest.push(mesh));
+        this._point_meshes.forEach(mesh => mesh.visible && objectsToTest.push(mesh));
         this._camera_groups.forEach(group => objectsToTest.push(group.children[2])); // The hitBox
 
         const intersects = this._raycaster.intersectObjects(objectsToTest);
@@ -974,6 +984,8 @@ export class MocapWorldViewer {
         const rect = this._container.getBoundingClientRect();
 
         this._point_meshes.forEach((mesh, id) => {
+            if (!mesh.visible) return;
+
             const pos = mesh.position.clone().project(this._camera);
             // Check if behind camera
             if (pos.z > 1) return;
