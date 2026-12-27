@@ -269,6 +269,8 @@ impl BundleAdjustmentSolver {
                 solution.iterations, solution.error_sum, start.elapsed());
         }
 
+        // Copy the results back into the parameter order of the generic solver, so
+        // that the rest of the code doesn't notice which solver was used.
         let mut params = self.solver.initial_params.clone();
         for (camera, block) in self.cameras.iter().zip(&solution.blocks) {
             for (param, i) in [(camera.r_param, 0), (camera.t_param, 3), (camera.i_param, 6)] {
@@ -293,14 +295,20 @@ impl BundleAdjustmentSolver {
         Some(self.solver.external_solution(params, solution.error_sum))
     }
 
+    /// Converts the parameters and points of the generic solver into the format of
+    /// the fast solver.
     fn fast_problem(&self) -> Option<FastProblem> {
         let num_shared_views = self.object_points.iter()
             .filter(|p| matches!(p.point, ObjectPointSource::Shared(_))).count();
         let has_shared_points = num_shared_views > 0;
+        // The fast solver only supports points which are all fixed (known wand) or
+        // all shared (wand is also being measured).
         if has_shared_points && num_shared_views != self.object_points.len() {
             return None;
         }
 
+        // One block per camera: Rotation (3), translation (3) and intrinsics (6).
+        // Frozen values are still needed for projecting points, but never change.
         let mut blocks = vec![];
         let mut free = vec![];
         for camera in &self.cameras {
@@ -314,6 +322,7 @@ impl BundleAdjustmentSolver {
             blocks.push(block);
             free.push(block_free);
         }
+        // The positions of up to 4 wand markers (x, y, z) also fit into one block.
         for points in self.shared_points.chunks(4) {
             let mut block = [0.0; 12];
             let mut block_free = [false; 12];
@@ -325,6 +334,7 @@ impl BundleAdjustmentSolver {
             free.push(block_free);
         }
 
+        // One pose per wand position: Rotation (3) and translation (3).
         let mut objects = vec![];
         for object in &self.objects {
             let mut pose = [0.0; 6];
@@ -333,6 +343,8 @@ impl BundleAdjustmentSolver {
             objects.push(pose);
         }
 
+        // Group all points which were seen by the same camera at the same wand
+        // position into one view. After sorting, they are next to each other.
         let mut order = self.object_points.iter().collect::<Vec<_>>();
         order.sort_by_key(|p| (p.object_idx, p.camera_idx));
 
