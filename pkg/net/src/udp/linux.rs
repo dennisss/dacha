@@ -94,6 +94,10 @@ impl UdpSocket {
         self.inner.recv_error(output, msgs).await
     }
 
+    pub fn flush_error_queue(&self) -> Result<()> {
+        self.inner.flush_error_queue()
+    }
+
     /// NOTE: Both addresses must be IPv4
     pub fn join_multicast_v4(
         &mut self,
@@ -264,6 +268,32 @@ impl MessageSocket {
         }
 
         Ok((n, num_control, addr))
+    }
+
+
+    /// Attempts to clear out all pending entries in the socket's error queue.
+    pub fn flush_error_queue(&self) -> Result<()> {
+        for _ in 0..128 {
+            // NOTE: Even though the buffers are empty, we still expect messages to be
+            // dequeued with MSG_TRUNC/MSG_CTRUNC set.
+            let mut msg = sys::MessageHeaderMut::new(&[], None, None);
+
+            match sys::recvmsg(
+                *self.fd, &mut msg,
+                (sys::bindings::MSG_ERRQUEUE as i32) | (sys::bindings::MSG_DONTWAIT as i32)
+            ) {
+                Ok(_) => continue,
+                Err(sys::Errno::EAGAIN) => {
+                    // Reached end of the queue.
+                    return Ok(())
+                }
+                Err(e) => {
+                    return Err(e.into());
+                }
+            }
+        }
+
+        Err(err_msg("Exceeded max messages during error queue flush"))
     }
 
 }

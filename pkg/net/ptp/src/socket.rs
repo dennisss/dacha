@@ -111,8 +111,14 @@ impl TimestampedUdpSocket {
 
         *array_mut_ref![buf, 2, 2] = (n as u16).to_be_bytes();
 
-        // TODO: If any part of this fails, they we may get out of sync with the error queue.
         lock_async!(lock <= self.sender_lock.lock().await?, {
+            // If a previous send timed out while getting the timestamp,
+            // we may see out of sync timestamps so clear all enqueues
+            // messages.
+            //
+            // TODO: Eventually we can get rid of this if we start tagging
+            // messages with well defined ids.
+            self.sock.flush_error_queue()?;
 
             // TODO: Before sending, maybe call recv_error to see if we can
             // immediately clear the queue without blocking.
