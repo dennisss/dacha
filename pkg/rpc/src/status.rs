@@ -54,6 +54,7 @@ impl Status {
     status_ctor!(permission_denied, PermissionDenied);
     status_ctor!(unknown, Unknown);
     status_ctor!(resource_exhausted, ResourceExhausted);
+    status_ctor!(deadline_exceeded, DeadlineExceeded);
 
     pub fn code(&self) -> StatusCode {
         self.code

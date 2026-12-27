@@ -70,6 +70,9 @@ void GPIO_Init(void)
     GPIOA->MODER &= ~(GPIO_MODER_MODE7);
     GPIOA->MODER |=  (GPIO_MODER_MODE7_1);
     
+    // PA7 Speed -> 11 (Very High Speed)
+    GPIOA->OSPEEDR |= (3U << (7 * 2));
+    
     // PA7 AFR[0] -> AF1 (TIM3_CH2)
     GPIOA->AFR[0] &= ~(0xF << (7 * 4));
     GPIOA->AFR[0] |=  (0x1 << (7 * 4));

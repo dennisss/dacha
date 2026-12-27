@@ -24,6 +24,8 @@ use crate::pps_divider_protocol::*;
 /// align with input pulses.
 const HARDWARE_DELAY_OFFSET: i32 = -3; 
 
+const MCU_FREQUENCY_HZ: u32 = 64_000_000;
+
 
 pub struct PPSDividerClient {
     shared: Arc<Shared>,
@@ -32,7 +34,7 @@ pub struct PPSDividerClient {
 }
 
 // NOTE: The widths/offsets are currently not corrected by the PPS width.
-#[derive(Default, PartialEq)]
+#[derive(Clone, Default, PartialEq)]
 pub struct PPSDividerConfigRequest {
     pub unlock: bool,
     // TODO: Upgrade to support sub-fps.
@@ -71,6 +73,12 @@ struct WriterState {
     /// Automatic flashes of the MCU will only ever happen once per camera software
     /// restart to avoid accidentally degrading the flash endurance in a re-flash loop.
     flashed: bool,
+
+    /// Last config written to the MCU.
+    ///
+    /// This is used to reconfigure if we need to (re)boot the MCU and dedup config
+    /// requests.
+    current_config: PPSDividerConfigRequest,
 }
 
 #[derive(Default)]
@@ -84,42 +92,46 @@ struct State {
 
 impl PPSDividerClient {
 
-    pub async fn create(config: Arc<CameraHardwareConfigContainer>) -> Result<Self> {
+    pub async fn create(
+        hardware_config: Arc<CameraHardwareConfigContainer>,
+        initial_config: PPSDividerConfigRequest,
+    ) -> Result<Self> {
         let firmware = MCUFirmwareContainer::read().await?;
 
         let gpio = GPIOChip::default_chip()?;
 
         // Perform an initial reset of the MCU.
-        let mut reset_pin = gpio.pin(config.mcu_reset_pin())?;
+        let mut reset_pin = gpio.pin(hardware_config.mcu_reset_pin())?;
         reset_pin.configure(GPIOLineFlags::OUTPUT)?;
         reset_pin.write(false)?;
         executor::sleep(Duration::from_millis(1)).await?;
         reset_pin.write(true)?;
 
-        let clk_pin = gpio.pin(config.mcu_swd_clk_pin())?;
-        let io_pin = gpio.pin(config.mcu_swd_io_pin())?;
+        let clk_pin = gpio.pin(hardware_config.mcu_swd_clk_pin())?;
+        let io_pin = gpio.pin(hardware_config.mcu_swd_io_pin())?;
         let programmer = SWDProgrammer::create(clk_pin, io_pin)?;
 
-        println!("MCU Serial Port: {}", config.mcu_serial_device());
+        println!("MCU Serial Port: {}", hardware_config.mcu_serial_device());
 
         // NOTE: This is intentionally fairly slow since the MCU gets interrupted on every single byte
         // so we don't want to disrupt the timing critical pulse work or get serial overruns if we
         // are currently running the pulse logic.
-        let mut serial = SerialPort::open(&config.mcu_serial_device(), 115_200)
+        let mut serial = SerialPort::open(&hardware_config.mcu_serial_device(), 115_200)
             .map_err(|e| format_err!("While opening serial port: {}", e))?;
 
         let (reader, writer) = serial.split();
 
         let shared = Arc::new(Shared {
             firmware,
-            hardware_config: config,
+            hardware_config,
             state: AsyncVariable::default(),
             writer_state: AsyncMutex::new(WriterState {
                 writer,
                 last_sequence: 0,
                 reset_pin,
                 programmer,
-                flashed: false
+                flashed: false,
+                current_config: initial_config,
             })
         });
 
@@ -142,28 +154,52 @@ impl PPSDividerClient {
 
     /// Note that config changes only sync on the MCU at the start of each PPS pulse.
     pub async fn configure(&self, req: &PPSDividerConfigRequest) -> Result<()> {
+        lock_async!(writer_state <= self.shared.writer_state.lock().await?, {
+            if req == &writer_state.current_config {
+                return Ok(());
+            }
 
-        let packet = Packet::Config(ConfigPayload {
-            sequence: 0, // set later
-            unlock: if req.unlock { 1 } else { 0 },
-            pulse_rate: req.pulse_rate,
-            frame_width_ticks: self.duration_to_ticks(req.frame_width).await?,
-            frame_offset_ticks: self.signed_duration_to_ticks(req.frame_offset).await? + HARDWARE_DELAY_OFFSET,
-            strobe_offset_ticks: self.signed_duration_to_ticks(req.strobe_offset).await? + HARDWARE_DELAY_OFFSET,
-            strobe_width_ticks: self.duration_to_ticks(req.strobe_width).await?,
-            strobe_dimming: (req.strobe_power * (u16::max_value() as f32)).round() as u16,
-            rgb_color: req.rgb_color
-        });
+            Self::configure_locked(&self.shared, req.clone(), &mut writer_state).await
+        })?;
 
-        println!("Sending config: {:?}", packet);
-
-        Self::send_request(&self.shared, packet).await?;
 
         if req.unlock {
             lock!(state <= self.shared.state.lock().await?, {
                 state.locked_count = 0;
             });
         }
+
+        Ok(())
+    }
+
+    // NOTE: Doesn't do 'unlocking' in the state.
+    async fn configure_locked(
+        shared: &Shared,
+        mut req: PPSDividerConfigRequest,
+        writer_state: &mut WriterState
+    ) -> Result<()> {
+        if req == writer_state.current_config {
+            return Ok(());
+        }
+
+        let packet = Packet::Config(ConfigPayload {
+            sequence: 0, // set later
+            unlock: if req.unlock { 1 } else { 0 },
+            pulse_rate: req.pulse_rate,
+            frame_width_ticks: Self::duration_to_ticks(req.frame_width),
+            frame_offset_ticks: Self::signed_duration_to_ticks(req.frame_offset) + HARDWARE_DELAY_OFFSET,
+            strobe_offset_ticks: Self::signed_duration_to_ticks(req.strobe_offset) + HARDWARE_DELAY_OFFSET,
+            strobe_width_ticks: Self::duration_to_ticks(req.strobe_width),
+            strobe_dimming: (req.strobe_power * (u16::max_value() as f32)).round() as u16,
+            rgb_color: req.rgb_color
+        });
+
+        println!("Sending config: {:?}", packet);
+
+        Self::send_request_with_lock(shared, packet, writer_state).await?;
+
+        req.unlock = false;
+        writer_state.current_config = req;
 
         Ok(())
     }
@@ -297,35 +333,24 @@ impl PPSDividerClient {
         Ok(())
     }
 
-    async fn signed_duration_to_ticks(&self, dur: Option<SignedDuration>) -> Result<i32> {
+    fn signed_duration_to_ticks(dur: Option<SignedDuration>) -> i32 {
         let dur = match dur {
             Some(v) => v,
-            None => return Ok(0)
+            None => return 0
         };
 
-        let v = self.duration_to_ticks(Some(dur.duration)).await?;
+        let v = Self::duration_to_ticks(Some(dur.duration));
 
-        Ok((v as i32) * dur.sign)
+        (v as i32) * dur.sign
     }
 
-    async fn duration_to_ticks(&self, dur: Option<Duration>) -> Result<u32> {
+    fn duration_to_ticks(dur: Option<Duration>) -> u32 {
         let dur = match dur {
             Some(v) => v,
-            None => return Ok(0)
+            None => return 0
         };
 
-        // TODO: Probably just store an atomic variable with this value to avoid needing locks.
-        lock!(state <= self.shared.state.lock().await?, {
-
-            let frequency_mhz = state.last_telemetry.as_ref()
-                .ok_or_else(|| err_msg("No telemetry received yet"))?
-                .0
-                .frequency_mhz;
-
-            let v = (dur.as_secs_f64() * (frequency_mhz as f64) * 1_000_000.0).round() as u32;
-
-            Ok(v)
-        })
+        (dur.as_secs_f64() * (MCU_FREQUENCY_HZ as f64)).round() as u32
     }
 
     pub async fn last_heartbeat(&self) -> Result<Option<(HeartbeatPayload, Instant)>> {
@@ -430,6 +455,10 @@ impl PPSDividerClient {
             sequence: 0, // populated later
             pcb_revision: shared.hardware_config.compute_board_revision() as u16
         })).await?;
+
+        lock_async!(writer_state <= shared.writer_state.lock().await?, {
+            Self::configure_locked(shared, writer_state.current_config.clone(), &mut writer_state).await
+        })?;
 
         Ok(())
     }

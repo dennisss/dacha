@@ -157,7 +157,7 @@ This as a converter from the PoE DC voltage to 5V 3A (mainly used by the CM5 CPU
 - Inductor
     - Recommended part: https://www.digikey.com/en/products/detail/codaca/SPRH1210-150M/21190892
         - Orientation shown in https://www.codacainductor.com/sprh1210
-    - Recommended Part: https://www.digikey.com/en/products/detail/pulse-electronics/PA4320-153NLT/6555163
+    - Alternative part: https://www.digikey.com/en/products/detail/pulse-electronics/PA4320-153NLT/6555163
         - Very cheap in asia: https://www.lcsc.com/product-detail/C2453652.html
         - (I can't find any documentation on the orientation of this part so not very EMC safe)
     - Premium Option: https://www.digikey.com/en/products/detail/coilcraft/mss1210-153med/21381203

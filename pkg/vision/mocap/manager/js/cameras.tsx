@@ -237,9 +237,7 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
                     />
                 </td>
                 <td>
-                    <a href={"https://" + entity_id_to_string(camera.id) + ".mocap_camera.worker.home.cluster.internal"}>
-                        {entity_id_to_string(camera.id)}
-                    </a>
+                    {entity_id_to_string(camera.id)}
                     {link_warning}
                 </td>
                 <td>{color_format(ptp_error, ptp_age)}</td>
@@ -907,97 +905,97 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
                 </div>
 
                 {show_details ? (
-                <div>
-                <div style={{ marginTop: 10, ...MUTED }}>
-                    Scale: the left&ndash;right marker distance is kept at {fixed((r.scale_distance || 0) * 1000)} mm
-                    (cameras can't measure absolute size).
-                </div>
+                    <div>
+                        <div style={{ marginTop: 10, ...MUTED }}>
+                            Scale: the left&ndash;right marker distance is kept at {fixed((r.scale_distance || 0) * 1000)} mm
+                            (cameras can't measure absolute size).
+                        </div>
 
-                <div style={SECTION}>Per marker</div>
-                <table className="table table-sm" style={TABLE}>
-                    <thead>
-                        <tr>
-                            <th></th>
-                            <th colSpan={4} style={{ textAlign: 'center' }}>Offset from geometry in use (mm)</th>
-                            <th colSpan={2} style={{ textAlign: 'center' }}>Error (px)</th>
-                        </tr>
-                        <tr>
-                            <th>Marker</th>
-                            <th style={NUM}>X</th>
-                            <th style={NUM}>Y</th>
-                            <th style={NUM}>Z</th>
-                            <th style={NUM}>Total</th>
-                            <th style={NUM}>Before</th>
-                            <th style={NUM}>After</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {offsets.map((d, i) => (
-                            <tr key={i}>
-                                <td>{NAMES[i]}</td>
-                                <td style={NUM}>{signed(d[0])}</td>
-                                <td style={NUM}>{signed(d[1])}</td>
-                                <td style={NUM}>{signed(d[2])}</td>
-                                <td style={NUM}>{fixed(dist(d, [0, 0, 0]))}</td>
-                                <td style={NUM}>{fixed((before[i] && before[i].rms_error) || 0, 3)}</td>
-                                <td style={NUM}>{fixed((after[i] && after[i].rms_error) || 0, 3)}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-
-                <div style={SECTION}>Distances (mm)</div>
-                <table className="table table-sm" style={TABLE}>
-                    <thead>
-                        <tr>
-                            <th>Between</th>
-                            <th style={NUM}>In use</th>
-                            <th style={NUM}>Measured</th>
-                            <th style={NUM}>Change</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {DISTANCES.map(([a, b]) => {
-                            let d0 = dist(reference[a], reference[b]);
-                            let d1 = dist(measured[a], measured[b]);
-                            return (
-                                <tr key={a + '-' + b}>
-                                    <td>{NAMES[a]} &ndash; {NAMES[b].toLowerCase()}{a == 0 && b == 2 ? ' (scale)' : ''}</td>
-                                    <td style={NUM}>{fixed(d0)}</td>
-                                    <td style={NUM}>{fixed(d1)}</td>
-                                    <td style={NUM}>{signed(d1 - d0)}</td>
+                        <div style={SECTION}>Per marker</div>
+                        <table className="table table-sm" style={TABLE}>
+                            <thead>
+                                <tr>
+                                    <th></th>
+                                    <th colSpan={4} style={{ textAlign: 'center' }}>Offset from geometry in use (mm)</th>
+                                    <th colSpan={2} style={{ textAlign: 'center' }}>Error (px)</th>
                                 </tr>
-                            );
-                        })}
-                    </tbody>
-                </table>
+                                <tr>
+                                    <th>Marker</th>
+                                    <th style={NUM}>X</th>
+                                    <th style={NUM}>Y</th>
+                                    <th style={NUM}>Z</th>
+                                    <th style={NUM}>Total</th>
+                                    <th style={NUM}>Before</th>
+                                    <th style={NUM}>After</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {offsets.map((d, i) => (
+                                    <tr key={i}>
+                                        <td>{NAMES[i]}</td>
+                                        <td style={NUM}>{signed(d[0])}</td>
+                                        <td style={NUM}>{signed(d[1])}</td>
+                                        <td style={NUM}>{signed(d[2])}</td>
+                                        <td style={NUM}>{fixed(dist(d, [0, 0, 0]))}</td>
+                                        <td style={NUM}>{fixed((before[i] && before[i].rms_error) || 0, 3)}</td>
+                                        <td style={NUM}>{fixed((after[i] && after[i].rms_error) || 0, 3)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
 
-                <div style={SECTION}>Measured wand (used after Apply)</div>
-                <table className="table table-sm" style={TABLE}>
-                    <thead>
-                        <tr>
-                            <th>Marker position (mm)</th>
-                            <th style={NUM}>X</th>
-                            <th style={NUM}>Y</th>
-                            <th style={NUM}>Z</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {measured.map((p, i) => (
-                            <tr key={i}>
-                                <td>{NAMES[i]}</td>
-                                <td style={NUM}>{fixed(p[0])}</td>
-                                <td style={NUM}>{fixed(p[1])}</td>
-                                <td style={NUM}>{fixed(p[2])}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-                <div style={{ marginTop: 6, ...MUTED }}>
-                    Until Mocap is closed, calibration, wand detection and setting the origin use these
-                    positions. Cancel discards everything.
-                </div>
-                </div>
+                        <div style={SECTION}>Distances (mm)</div>
+                        <table className="table table-sm" style={TABLE}>
+                            <thead>
+                                <tr>
+                                    <th>Between</th>
+                                    <th style={NUM}>In use</th>
+                                    <th style={NUM}>Measured</th>
+                                    <th style={NUM}>Change</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {DISTANCES.map(([a, b]) => {
+                                    let d0 = dist(reference[a], reference[b]);
+                                    let d1 = dist(measured[a], measured[b]);
+                                    return (
+                                        <tr key={a + '-' + b}>
+                                            <td>{NAMES[a]} &ndash; {NAMES[b].toLowerCase()}{a == 0 && b == 2 ? ' (scale)' : ''}</td>
+                                            <td style={NUM}>{fixed(d0)}</td>
+                                            <td style={NUM}>{fixed(d1)}</td>
+                                            <td style={NUM}>{signed(d1 - d0)}</td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+
+                        <div style={SECTION}>Measured wand (used after Apply)</div>
+                        <table className="table table-sm" style={TABLE}>
+                            <thead>
+                                <tr>
+                                    <th>Marker position (mm)</th>
+                                    <th style={NUM}>X</th>
+                                    <th style={NUM}>Y</th>
+                                    <th style={NUM}>Z</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {measured.map((p, i) => (
+                                    <tr key={i}>
+                                        <td>{NAMES[i]}</td>
+                                        <td style={NUM}>{fixed(p[0])}</td>
+                                        <td style={NUM}>{fixed(p[1])}</td>
+                                        <td style={NUM}>{fixed(p[2])}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                        <div style={{ marginTop: 6, ...MUTED }}>
+                            Until Mocap is closed, calibration, wand detection and setting the origin use these
+                            positions. Cancel discards everything.
+                        </div>
+                    </div>
                 ) : null}
             </div>
         );

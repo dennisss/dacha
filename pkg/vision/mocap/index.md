@@ -37,7 +37,8 @@ Make sure to build or source all the following materials:
 - 1 x [Ethernet Adapter](./doc/host_ethernet_adapter.md)
 - (N + 1) x Cat 6 or better ethernet cables
     - From the network switch to all cameras + host computer.
-    - Measure out your room to figure out how long the cables need to be.
+    - MEASURE YOUR ROOM FIRST to figure out how long the cables need to be.
+        - Assuming you are mounting the cameras around your ceiling, the longest cable you will need must be at least 'ceiling height + room length + room width' long.
     - I buy the [Cable Matters 10Gbps Snagless Cat 6 Ethernet Cable](https://www.amazon.com/Cable-Matters-Snagless-Ethernet-Black/dp/B007NZGPAY) cables on Amazon and those work well.
 - N x 1/4"-20 camera wall mounts
     - These depend a lot on how you plan on mounting the cameras.
@@ -107,6 +108,16 @@ Note: Only Apple Silicon (M1/M2/... chips) builds are currently distributed.
 - Cameras will now start to sync times with each other.
 - Increase the FPS to a non-zero value and wave around the wand in front of the cameras.
     - Verify that markers (white dots) appear in the camera previews on the left side of the UI.
+
+### RGB LED Colors
+
+The color LEDs on the front of the cameras are used to indicate the state of the cameras:
+
+- Off/Dark : Camera still booting.
+- Yellow : Camera has successfully booted but no connection is detected to the host computer.
+    - This state is also entered if the host disappears and the camera turns itself off (FPS set to 0).
+- Green : Camera is connected to the host computer
+- Blue : Camera is selected in the UI.
 
 ### Tuning & Calibration
 

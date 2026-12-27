@@ -3,9 +3,18 @@
 #include <stdbool.h>
 
 #define NUM_LEDS 2
-#define RESET_PERIODS 240 // 240 PWM periods @ 1.25us = 300us
+#define BIT_PERIOD_TICKS 128 // 2.00us @ 64MHz (500kHz)
+#define RESET_PERIODS 150    // 150 PWM periods @ 2.00us = 300us
 #define LED_DATA_PERIODS (NUM_LEDS * 24)
 #define TOTAL_BUF_SIZE (RESET_PERIODS + LED_DATA_PERIODS + RESET_PERIODS + 1)
+
+// With TIM3_CH2 inverted in hardware (CC2P=1) + external inverting BSS138:
+// LED DIN is HIGH for [0, CCR2) and LOW for [CCR2, BIT_PERIOD_TICKS).
+// Account for ~20ns HIGH pulse shrinkage from BSS138 + 1k pull-up:
+#define T0H_TICKS   18               // 0.281us MCU -> ~0.26us HIGH, ~1.74us LOW on DIN
+#define T1H_TICKS   50               // 0.781us MCU -> ~0.76us HIGH, ~1.24us LOW on DIN
+#define RESET_TICKS 0                // 0% HIGH -> MCU HIGH -> MOSFET ON -> DIN LOW (0V)
+#define PARK_TICKS  BIT_PERIOD_TICKS // 100% HIGH -> MCU LOW -> MOSFET OFF -> DIN HIGH (avoids 5mA idle pull-up draw; set to 0 to park DIN LOW)
 
 static uint16_t ws2812_buf[TOTAL_BUF_SIZE];
 static uint32_t last_rgb_color = 0xFFFFFFFF;
@@ -18,24 +27,27 @@ void WS2812_Init(void) {
     // Enable DMA1 Clock
     RCC->AHBENR |= RCC_AHBENR_DMA1EN;
     
-    // Configure TIM3 for 800kHz PWM (64MHz / 80)
+    // Configure TIM3 for 500kHz PWM (64MHz / 128 = 2.00us per bit)
     TIM3->PSC = 0;
-    TIM3->ARR = 79;
+    TIM3->ARR = BIT_PERIOD_TICKS - 1;
     
-    // PWM Mode 1 on CH2 (OC2M = 110)
+    // PWM Mode 1 on CH2 (OC2M = 110) with preload enabled
     TIM3->CCMR1 &= ~TIM_CCMR1_CC2S;
     TIM3->CCMR1 &= ~TIM_CCMR1_OC2M;
     TIM3->CCMR1 |= (6U << 12); // OC2M is bits 14:12
     TIM3->CCMR1 |= TIM_CCMR1_OC2PE;
     
-    // Enable CH2 Output
-    TIM3->CCER |= TIM_CCER_CC2E;
+    // Initialize CCR2 to idle park state and latch ARR/PSC/CCR2 before enabling output
+    TIM3->CCR2 = PARK_TICKS;
+    TIM3->EGR = TIM_EGR_UG;
+    TIM3->SR &= ~TIM_SR_UIF;
+    
+    // Enable CH2 Output with Active-Low Polarity (CC2P = 1) to compensate for inverting BSS138
+    // so each bit starts HIGH and ends LOW on LED DIN
+    TIM3->CCER |= (TIM_CCER_CC2E | TIM_CCER_CC2P);
     
     // Enable DMA request on Update Event (UDE) - guarantees exactly 1 transfer per period
     TIM3->DIER |= TIM_DIER_UDE;
-    
-    // Initialize CCR2 to 0 (Idle state: 0% duty cycle -> MCU LOW -> MOSFET OFF -> 5V HIGH)
-    TIM3->CCR2 = 0;
     
     // Enable TIM3
     TIM3->CR1 |= TIM_CR1_CEN;
@@ -48,10 +60,10 @@ void WS2812_Init(void) {
     
     // Pre-fill static portions of the DMA buffer
     for (int i = 0; i < RESET_PERIODS; i++) {
-        ws2812_buf[i] = 80; // Pre-transfer reset
-        ws2812_buf[RESET_PERIODS + LED_DATA_PERIODS + i] = 80; // Post-transfer reset
+        ws2812_buf[i] = RESET_TICKS; // Pre-transfer reset (DIN LOW)
+        ws2812_buf[RESET_PERIODS + LED_DATA_PERIODS + i] = RESET_TICKS; // Post-transfer reset (DIN LOW)
     }
-    ws2812_buf[TOTAL_BUF_SIZE - 1] = 0; // Park pin
+    ws2812_buf[TOTAL_BUF_SIZE - 1] = PARK_TICKS; // Park pin
 }
 
 void WS2812_Update(uint32_t ms_ticks, uint32_t rgb_color) {
@@ -87,10 +99,8 @@ void WS2812_Update(uint32_t ms_ticks, uint32_t rgb_color) {
             uint8_t val = colors[c];
             for (int bit = 7; bit >= 0; bit--) {
                 bool bit_val = (val & (1 << bit)) != 0;
-                // Inverted Logic for 5V Level Shifter (1.25us period = 80 cycles):
-                // WS2812 '0': 0.4us HIGH, 0.8us LOW -> MCU needs 0.4us LOW, 0.8us HIGH -> 0.8us / 1.25us * 80 = 51 cycles
-                // WS2812 '1': 0.8us HIGH, 0.4us LOW -> MCU needs 0.8us LOW, 0.4us HIGH -> 0.4us / 1.25us * 80 = 26 cycles
-                ws2812_buf[offset + buf_idx] = bit_val ? 26 : 51;
+                // Hardware-inverted PWM (CC2P=1) + inverting BSS138 -> CCR2 is direct HIGH pulse width on DIN
+                ws2812_buf[offset + buf_idx] = bit_val ? T1H_TICKS : T0H_TICKS;
                 buf_idx++;
             }
         }

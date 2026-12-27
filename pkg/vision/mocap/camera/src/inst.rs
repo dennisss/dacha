@@ -1,5 +1,4 @@
 use std::sync::Arc;
-use std::collections::VecDeque;
 use std::time::{Instant, Duration};
 
 use common::bytes::Bytes;
@@ -8,7 +7,7 @@ use pio_rp1::PIO;
 use rpi::ws2812::WS2812SPIController;
 use peripherals::pwm::*;
 use peripherals::i2c::I2CHostController;
-use executor::sync::AsyncMutex;
+use executor::sync::{AsyncMutex, SyncMutex};
 use executor::{lock, lock_async};
 use executor::channel;
 use executor::channel::oneshot;
@@ -39,6 +38,10 @@ const STROBE_DIMMING_FREQUENCY: f32 = 10000.0;
 
 // Currently the MCU models the entire strip as one color.
 const NUM_RGB_LEDS: usize = 1;
+
+/// If the camera doesn't receive a request within this
+/// amount of time from the manager, it will power down (turn down FPS)
+const DISCONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 
 
 pub struct MocapCamera {
@@ -75,7 +78,7 @@ struct Shared {
     /// frame processing.
     config: Arc<AsyncMutex<Arc<MocapCameraConfigureRequest>>>,
 
-    // state: AsyncMutex<State>,
+    last_requested: SyncMutex<Option<Instant>>,
 
     ptp_device: Arc<ptp::PTPDevice>,
 
@@ -102,8 +105,6 @@ struct StatusState {
 struct ConfigureState {
     strobe_dimming: Option<PWMChannel>,
 
-    last_pps_config: PPSDividerConfigRequest,
-
     rgb_leds: Option<WS2812SPIController>,
 
     /// Use this for configuring controls.
@@ -122,7 +123,10 @@ impl MocapCamera {
     ) -> Result<Self> {
         // Note that will reset the MCU immediately so it will be back in sync with the default
         // config on the host side.
-        let pps_divider_client = PPSDividerClient::create(hardware_config.clone()).await?;
+        let pps_divider_client = PPSDividerClient::create(
+            hardware_config.clone(),
+            Self::disconnected_pps_config()
+        ).await?;
 
         let mut strobe_dimming = None;
         if hardware_config.local_strobe_dimming() {
@@ -220,15 +224,16 @@ impl MocapCamera {
             configure_state: AsyncMutex::new(ConfigureState {
                 strobe_dimming,
                 rgb_leds,
-                // TODO: Always ensure it is initialized to this just in case we need to restart the server.
-                last_pps_config: PPSDividerConfigRequest::default(),
                 camera_subdev: cam.camera_subdev,
             }),
             config,
             ptp_device,
             capture_processor,
             mono_time_sync,
+            last_requested: Default::default()
         });
+
+        resources.spawn_interruptable("MocapCamera::disconnect_timeout_thread", Self::disconnect_timeout_thread(shared.clone())).await;
 
         Ok(Self {
             resources,
@@ -237,13 +242,16 @@ impl MocapCamera {
         })
     }
 
+    fn disconnected_pps_config() -> PPSDividerConfigRequest {
+        let intensity = 60;
+        let mut config = PPSDividerConfigRequest::default();
+        config.rgb_color = (intensity << 8) | (intensity << 16); // yellow
+        config
+    }
+
     pub async fn configure(&self, config: &MocapCameraConfigureRequest) -> Result<()> {
         let mut config = config.clone();
-        Self::validate_config(&mut config)?;
 
-        if self.shared.pps_divider_client.last_heartbeat().await?.is_none() {
-            return Err(err_msg("PPS divider not yet healthy"));
-        }
 
         executor::spawn(Self::configure_inner(self.shared.clone(), config)).join().await
     }
@@ -253,6 +261,12 @@ impl MocapCamera {
         shared: Arc<Shared>,
         mut config: MocapCameraConfigureRequest
     ) -> Result<()> {
+        Self::validate_config(&mut config)?;
+
+        if shared.pps_divider_client.last_heartbeat().await?.is_none() {
+            return Err(err_msg("PPS divider not yet healthy"));
+        }
+
         // TODO: Have a concept of twhether or not the old config is dirty (must be re-synced)
         
         // TODO: Use a try_lock?
@@ -346,10 +360,7 @@ impl MocapCamera {
 
                 rgb_color: config.rgb_led_colors()[0]
             };
-            if pps_config != configure_state.last_pps_config {
-                shared.pps_divider_client.configure(&pps_config).await?;
-                configure_state.last_pps_config = pps_config;
-            }
+            shared.pps_divider_client.configure(&pps_config).await?;
 
             lock!(c <= shared.config.lock().await?, {
                 *c = Arc::new(config);
@@ -462,26 +473,35 @@ impl MocapCamera {
         let shared = self.shared.clone();
         proto = executor::spawn(async move {
             lock_async!(state <= shared.status_state.lock().await?, {
-
-                // TODO: All this needs a timeout.
-
-                proto.set_cpu_temperature(state.cpu_temp.read().await? as f32);
-                
-                if let Some(accelerometer) = &mut state.accelerometer {
-                    // TODO: Cache this.
-                    let accel = accelerometer.read_acceleration().await?;
-
-                    // TODO: Customize whether or not this needs to be flipped based on the camera model.
-                    proto.accelerometer_mut().set_value(accel.to_proto());
-                }
-
-                Result::<_, Error>::Ok(proto)
+                executor::timeout(
+                    Duration::from_millis(500),
+                    Self::status_locked(&mut state, proto)
+                )
+                .await
+                .map_err(|_| rpc::Status::deadline_exceeded("Took too long to get sensor readings."))?
             })
         }).join().await?;
 
         lock!(config <= self.shared.config.lock().await?, {
             proto.set_config(config.as_ref().clone());
         });
+
+        Ok(proto)
+    }
+
+    async fn status_locked(
+        state: &mut StatusState,
+        mut proto: MocapCameraStatus
+    ) -> Result<MocapCameraStatus> {
+        proto.set_cpu_temperature(state.cpu_temp.read().await? as f32);
+        
+        if let Some(accelerometer) = &mut state.accelerometer {
+            // TODO: Cache this.
+            let accel = accelerometer.read_acceleration().await?;
+
+            // TODO: Customize whether or not this needs to be flipped based on the camera model.
+            proto.accelerometer_mut().set_value(accel.to_proto());
+        }
 
         Ok(proto)
     }
@@ -499,6 +519,37 @@ impl MocapCamera {
     }
 
 
+    fn record_request(&self) {
+        self.shared.last_requested.apply(|v| {
+            *v = Some(Instant::now());
+        }).unwrap();
+    }
+
+
+    async fn disconnect_timeout_thread(shared: Arc<Shared>) -> Result<()> {
+        // Startup grace period to avoid spamming.
+        executor::sleep(DISCONNECT_TIMEOUT).await?;
+
+        loop {
+            let now = Instant::now();
+            
+            let last_requested = shared.last_requested.apply(|v| *v)?;
+
+            if last_requested.is_none() || now - last_requested.unwrap() > DISCONNECT_TIMEOUT {
+                
+                let mut config = MocapCameraConfigureRequest::default();
+                config.add_rgb_led_colors(Self::disconnected_pps_config().rgb_color);
+
+                let res = Self::configure_inner(shared.clone(), config).await;
+
+                if let Err(e) = res {
+                    eprintln!("Idle shutdown failed: {}", e);
+                }
+            }
+
+            executor::sleep(Duration::from_secs(1)).await?;
+        }
+    }
 
 }
 
@@ -510,6 +561,7 @@ impl CameraService for MocapCamera {
         request: rpc::ServerRequest<StatusRequest>,
         response: &mut rpc::ServerResponse<MocapCameraStatus>
     ) -> Result<()> {
+        self.record_request();
         response.value = self.status().await?;
         Ok(())
     }
@@ -519,6 +571,7 @@ impl CameraService for MocapCamera {
         request: rpc::ServerRequest<MocapCameraConfigureRequest>,
         response: &mut rpc::ServerResponse<ConfigureResponse>
     ) -> Result<()> {
+        self.record_request();
         self.configure(&request.value).await?;
         Ok(())
     }
@@ -531,7 +584,7 @@ impl CameraService for MocapCamera {
         response: &mut rpc::ServerStreamResponse<ReadBlobsResponse>
     ) -> Result<()> {        
         // TODO: Need some logging if we ever drop frames
-        let mut subscriber = self.shared.capture_processor.blob_subscribers().subscribe(1024);
+        let mut subscriber = self.shared.capture_processor.blob_subscribers().subscribe(128);
 
         response.send_head().await?;
 

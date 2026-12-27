@@ -756,10 +756,25 @@ impl MocapManagerInner {
                 let mut patch = MocapManagerConfig::default();
 
                 if cmd.all_cameras() {
+                    let mut all_camera_ids = HashSet::new();
+                    {
+                        let config = self.shared.config.read().await?;
+                        for cam in config.per_camera() {
+                            if cam.enabled() {
+                                all_camera_ids.insert(cam.camera_id());
+                            }
+                        }
+                    }
+
                     lock!(state <= self.shared.state.lock().await?, {
+
                         for id in state.cameras.keys() {
+                            all_camera_ids.insert(*id);
+                        }
+
+                        for id in all_camera_ids {
                             let c = patch.new_per_camera();
-                            c.set_camera_id(*id);
+                            c.set_camera_id(id);
                             c.set_enabled(cmd.enabled());
                         }
                     });
@@ -1498,6 +1513,13 @@ impl MocapManagerInner {
         config.set_epoch(config_state.camera_config_epoch);
 
         let leds_on = config.leds_on();
+
+        // TODO: Need to figure pull the number of LEDs on the camera.
+        // Currently this code is required to ensure that the first color shown at
+        // boot is correct (as the config has no color entries before first sync).
+        if config.rgb_led_colors().is_empty() {
+            config.add_rgb_led_colors(0);
+        }
 
         for v in config.rgb_led_colors_mut() {
             if !leds_on {

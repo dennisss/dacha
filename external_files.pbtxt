@@ -41,13 +41,13 @@ files: [
     },
     {
         path: "dist/pkg/vision/mocap/pps_divider.bin"
-        size: 6704
-        sha256_sum: "ec62c0ca3a286b3a03e98ebfacd6907b805ccaf8df4e089340aaa630017adb64"
+        size: 6728
+        sha256_sum: "9b3f38bbfa5ab2e73c030f1d102209f30220f7380c1f63f090a3b8bd8a353075"
     },
     {
         path: "dist/pkg/vision/mocap/pps_divider.elf"
-        size: 191416
-        sha256_sum: "fdcf0676e9b6be2d2d03969560844fe10ed07cc4d5d7fbc0890488ce48286e1c"
+        size: 191568
+        sha256_sum: "dd33d044196e7ba58567d915aa1768e53d465c21c2ef610dd6a54cd4f419bd3e"
     },
     {
         path: "dist/third_party/pi-gen/Daspbian-mocap-lite.img.gz"
