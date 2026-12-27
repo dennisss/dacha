@@ -371,6 +371,8 @@ impl FastProblem {
                 break;
             }
 
+            // After a bad step the parameters are still the same, so J^T J can be reused.
+            // Only the elimination has to be redone as it depends on the dampening.
             if !linearized {
                 run(JobKind::Linearize {
                     cameras: self.camera_states(&blocks),
@@ -384,6 +386,8 @@ impl FastProblem {
                 run(JobKind::Eliminate { dampening });
             }
 
+            // First solve for the steps of the cameras and shared points. The steps of
+            // the objects are then calculated from those in JobKind::Step.
             let block_steps = system.calculate_step(self, chunks, dampening);
             let mut next_blocks = blocks.clone();
             if let Some(steps) = &block_steps {
@@ -401,6 +405,8 @@ impl FastProblem {
             let good = next_error.is_finite() &&
                 ((next_error - current_error) / current_error) <= -MIN_IMPROVEMENT_PERCENTAGE;
 
+            // After a good step, trust the linearization more and take larger steps.
+            // Otherwise the step is dropped and a smaller one is tried next.
             dampening = if good { dampening / 2.0 } else { dampening * 10.0 };
             let clamped_dampening = dampening.min(10_000_000.0).max(0.0000001);
             dampening_is_clamped = clamped_dampening != dampening;
@@ -562,6 +568,10 @@ impl ReducedSystem {
             return Some(out);
         }
 
+        // With H, V, E = J^T J of the blocks, of the objects and between both, the
+        // step x of the blocks is the solution of
+        //   (H - E^T V^-1 E) x = g - E^T V^-1 g_object
+        // The chunks already calculated the parts which are subtracted.
         let mut s = BlockMatrix::new(num_blocks);
         s.add(&self.h, 1.0);
         for i in 0..num_blocks * BLOCK_LEN {
@@ -654,6 +664,8 @@ impl Chunk {
         }
     }
 
+    /// Calculates the gradients of all projected points and adds them to J^T J and
+    /// J^T error. J itself is never stored as it would be very large.
     fn linearize(&mut self, problem: &FastProblem, cameras: &[CameraState], blocks: &[Block]) {
         self.h.clear();
         self.g.fill([0.0; BLOCK_LEN]);
@@ -773,6 +785,10 @@ impl Chunk {
         }
     }
 
+    /// Calculates how much each object changes the system over the blocks.
+    ///
+    /// With V = L L^T and Y = L^-1 E, the matrix E^T V^-1 E is just Y^T Y, so V never
+    /// has to be inverted.
     fn eliminate(&mut self, dampening: f64) {
         self.s.clear();
         self.s_g.fill([0.0; BLOCK_LEN]);
@@ -859,6 +875,8 @@ impl Chunk {
                         x[i] = object.g[i] / (object.v[i][i] * dampening);
                     }
                 } else {
+                    // The steps of the blocks are known now, so what is left is a small
+                    // system per object: L L^T x = g - E * block_steps
                     x = object.y_g;
                     for coupling in &object.couplings {
                         let step = &block_steps[coupling.block_idx];
