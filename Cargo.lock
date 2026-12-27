@@ -3200,6 +3200,7 @@ dependencies = [
  "macros",
  "math",
  "math_proto_util",
+ "media_camera_proto",
  "mocap_proto",
  "mocap_simulation",
  "net",

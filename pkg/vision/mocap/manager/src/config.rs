@@ -13,6 +13,9 @@ pub struct ManagerConfigContainer {
     merged: MocapManagerConfig,
     diff: MocapManagerConfig,
 
+    /// Camera settings of the base config (without the diff).
+    default_camera_config: MocapCameraConfigureRequest,
+
     revision: u64,
 
     // There are extracted from the merged config.
@@ -37,6 +40,7 @@ impl ManagerConfigContainer {
         }
 
         let mut inst = Self {
+            default_camera_config: merged.initial_camera_config().clone(),
             merged,
             diff: MocapManagerConfig::default(),
             revision: 1,
@@ -155,11 +159,43 @@ impl ManagerConfigContainer {
             self.diff.skeleton_tracker_mut().merge_from(other.skeleton_tracker());
         }
 
+        if other.has_initial_camera_config() {
+            self.set_camera_settings(other.initial_camera_config());
+        }
+
         // TODO: Regular proto merge for the rest of the stuff.
 
         self.extract_camera_params();
 
         Ok(())
+    }
+
+    /// Changes the settings which all cameras use after the next restart of the app.
+    /// Returns whether or not any of them changed.
+    ///
+    /// The frame rate is not included since the cameras should always start out stopped.
+    ///
+    /// NOTE: This doesn't change the revision as the settings don't affect the tracking config.
+    pub fn set_camera_settings(&mut self, settings: &MocapCameraConfigureRequest) -> bool {
+        let old = self.merged.initial_camera_config().clone();
+
+        // These are not merged as a zero (e.g. strobe turned off) is also a valid setting.
+        for config in [&mut self.merged, &mut self.diff] {
+            let c = config.initial_camera_config_mut();
+            c.set_exposure_micros(settings.exposure_micros());
+            c.set_pixel_threshold(settings.pixel_threshold());
+            c.set_strobe_power(settings.strobe_power());
+            c.set_camera_controls(settings.camera_controls().clone());
+        }
+
+        &old != self.merged.initial_camera_config()
+    }
+
+    /// Undoes all calls to set_camera_settings(). Returns the default settings.
+    pub fn reset_camera_settings(&mut self) -> &MocapCameraConfigureRequest {
+        self.merged.set_initial_camera_config(self.default_camera_config.clone());
+        self.diff.clear_initial_camera_config();
+        &self.default_camera_config
     }
 
     fn existing_or_new_camera_entry(
@@ -194,5 +230,36 @@ impl Deref for ManagerConfigContainer {
 
     fn deref(&self) -> &Self::Target {
         &self.merged
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn camera_settings_can_be_reset() -> Result<()> {
+        let mut base = MocapManagerConfig::default();
+        base.initial_camera_config_mut().set_exposure_micros(250u32);
+        base.initial_camera_config_mut().set_strobe_power(0.2);
+        let mut config = ManagerConfigContainer::create(&base)?;
+
+        let mut settings = MocapCameraConfigureRequest::default();
+        settings.set_exposure_micros(100u32);
+        assert!(config.set_camera_settings(&settings));
+        assert!(!config.set_camera_settings(&settings));
+        assert_eq!(config.value().initial_camera_config().exposure_micros(), 100);
+        assert_eq!(config.value().initial_camera_config().strobe_power(), 0.0);
+
+        // Same as restarting the app.
+        let mut restarted = ManagerConfigContainer::create(&base)?;
+        restarted.merge_from(config.diff())?;
+        assert_eq!(restarted.value().initial_camera_config(), config.value().initial_camera_config());
+
+        assert_eq!(restarted.reset_camera_settings(), base.initial_camera_config());
+        assert_eq!(restarted.value().initial_camera_config(), base.initial_camera_config());
+        assert!(!restarted.diff().has_initial_camera_config());
+
+        Ok(())
     }
 }

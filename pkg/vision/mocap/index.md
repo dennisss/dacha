@@ -128,7 +128,7 @@ The general steps are:
 - Align the cameras
 - Tune strobe power / threshold (and maybe exposure / gain)
     - Try waving around the wand around your space while viewing some of the cameras in "Blobs" mode. You want to see reliable dots appears.
-    - WARNING: These settings don't currently save across program restarts so need to be re-entered for now (will be resolved in a future update).
+    - These settings are saved, so you only need to do this once. Only the FPS has to be set again after restarting the program. "Reset to Defaults" restores the default settings.
 - Ensure that the PTP and PPS columns in the cameras list are ok.
     - First the PTP column
         - There is one **bolded** number which is the PTP leader and this represents the clock sync error to the host.

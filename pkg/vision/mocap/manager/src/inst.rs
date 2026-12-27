@@ -9,6 +9,7 @@ use executor::lock;
 use executor::child_task::ChildTask;
 use executor_multitask::{impl_resource_passthrough, ServiceResource, ServiceResourceGroup, BroadcastChannel};
 use cluster_client::ClusterMetaClient;
+use media_camera_proto::media::camera::{PropertiesState, Property};
 use mocap_proto::mocap::*;
 use executor::channel::oneshot;
 use executor::bundle::TaskResultBundle;
@@ -416,6 +417,7 @@ impl MocapManagerInner {
 
         match req.command_case() {
             ExecuteRequestCommandCase::ConfigureCameras(config) => {
+                let writer_lock = self.shared.config_writer_lock.lock().await?;
 
                 lock!(camera_config_state <= self.shared.camera_config_state.lock().await?, {
                     if config.camera_id() != 0 {
@@ -428,6 +430,55 @@ impl MocapManagerInner {
                     camera_config_state.camera_config_epoch += 1;
                     camera_config_state.notify_all();
                 });
+
+                // Settings for just one camera are only temporary (used during calibration).
+                if config.camera_id() == 0 {
+                    let changed = lock!(c <= self.shared.config.write().await?, {
+                        c.set_camera_settings(config.config())
+                    });
+
+                    if changed {
+                        Self::save_config(&self.shared).await?;
+                    }
+                }
+
+                drop(writer_lock);
+            }
+
+            ExecuteRequestCommandCase::ResetCameraSettings(_) => {
+                let writer_lock = self.shared.config_writer_lock.lock().await?;
+
+                // The defaults of these (e.g. gain) are only known by the cameras.
+                let default_controls = {
+                    let state = self.shared.state.lock().await?.read_exclusive();
+                    let mut out = PropertiesState::default();
+                    if let Some(status) = state.cameras.values().find_map(|c| c.status.as_ref()) {
+                        Self::default_property_states(status.status.camera_controls(), &mut out);
+                    }
+                    out
+                };
+
+                let defaults = lock!(c <= self.shared.config.write().await?, {
+                    c.reset_camera_settings().clone()
+                });
+
+                Self::save_config(&self.shared).await?;
+
+                lock!(camera_config_state <= self.shared.camera_config_state.lock().await?, {
+                    let config = &mut camera_config_state.camera_config;
+                    config.set_exposure_micros(defaults.exposure_micros());
+                    config.set_pixel_threshold(defaults.pixel_threshold());
+                    config.set_strobe_power(defaults.strobe_power());
+                    config.set_mjpeg(defaults.mjpeg().clone());
+                    config.set_leds_on(defaults.leds_on());
+                    config.set_camera_controls(default_controls);
+                    camera_config_state.single_camera_override = None;
+
+                    camera_config_state.camera_config_epoch += 1;
+                    camera_config_state.notify_all();
+                });
+
+                drop(writer_lock);
             }
             
             ExecuteRequestCommandCase::SelectCamera(camera_id) => {
@@ -928,16 +979,35 @@ impl MocapManagerInner {
         Self::apply_config_patch_inner(&self.shared, patch).await
     }
 
+    /// Collects the default values of a property and everything inside of it.
+    fn default_property_states(prop: &Property, out: &mut PropertiesState) {
+        if prop.spec().has_default_value() {
+            let state = out.new_states();
+            state.set_id(prop.id());
+            state.set_current_value(prop.spec().default_value().clone());
+        }
+
+        for child in prop.children() {
+            Self::default_property_states(child, out);
+        }
+    }
+
     async fn apply_config_patch_inner(shared: &Shared, patch: &MocapManagerConfig) -> Result<()> {
-        let diff = lock!(config <= shared.config.write().await?, {
-            config.merge_from(patch)?;
-            Result::<_, Error>::Ok(config.diff().clone())
+        lock!(config <= shared.config.write().await?, {
+            config.merge_from(patch)
         })?;
 
-        let data = diff.serialize()?;
+        Self::save_config(shared).await
+    }
 
-        // TODO: Need atomic file operations here.
-        file::write(&shared.config_path, data).await?;
+    /// NOTE: Must be called while holding the 'config_writer_lock'.
+    async fn save_config(shared: &Shared) -> Result<()> {
+        let data = shared.config.read().await?.diff().serialize()?;
+
+        // Replace the file in one step so that it is never half written if we crash.
+        let temp_path = shared.data_dir.join(format!("{}.tmp", CONFIG_PATCH_FILE));
+        file::write(&temp_path, data).await?;
+        file::rename(&temp_path, &shared.config_path).await?;
 
         Ok(())
     }
