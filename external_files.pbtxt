@@ -31,8 +31,8 @@ files: [
     },
     {
         path: "dist/pkg/vision/mocap/mocap-camera.deb"
-        size: 9452006
-        sha256_sum: "284dfb09b7640e8676386dbd5a8cbee1ca62dc895cf51ebe72232cc2cd0a04aa"
+        size: 9598408
+        sha256_sum: "2966f977b1d7783de8c7962138b070ba17a92caa4ae182c78724bf53417de1c2"
     },
     {
         path: "dist/pkg/vision/mocap/mocap-supervisor.deb"
