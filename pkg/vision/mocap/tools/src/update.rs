@@ -39,7 +39,7 @@ impl UpdateCommand {
         println!("Found {} cameras", cams.len());
 
         for (camera_id, endpoint) in cams {
-            println!("- Updating: {}", endpoint);
+            println!("Updating: {}", endpoint);
 
             match component.updater {
                 ComponentUpdater::DebUpdate => {
@@ -49,6 +49,8 @@ impl UpdateCommand {
                     Self::perform_mcu_flash(&resolver, &endpoint, &artifact_path).await?;
                 }
             }
+
+            println!("");
         }
 
         Ok(())
@@ -71,7 +73,7 @@ impl UpdateCommand {
             client.send(&req).await?;
         }
 
-        println!("Commiting...");
+        println!("- Commiting...");
 
         client.commit_update().await?;
 

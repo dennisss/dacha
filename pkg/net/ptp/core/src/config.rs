@@ -7,7 +7,7 @@ const DEFAULT_CONFIG_TEMPLATE_PROTO: &'static str = r#"
     leader {
         sync_interval_seconds: 0.25
         followers: []
-        ptp_timeout_seconds: 0.05
+        ptp_timeout_seconds: 0.1
         sync_timeout_seconds: 0.1
     }
 
@@ -23,8 +23,17 @@ const DEFAULT_CONFIG_TEMPLATE_PROTO: &'static str = r#"
             # Must be larger than the leader -> ntp one
             max_correction_ppm: 100
         }
-        max_network_rtt: 0.00001 # 10us
-        max_sample_age: 0.1
+        legacy_max_network_rtt: 0.00001 # 10us
+
+        max_network_rtt {
+            max_value: 0.00005 # 50us
+            window_size: 32
+            min_window_size: 6
+            percentile: 0.5
+            slack: 0.000004 # 4us
+        }
+
+        max_sample_age: 0.2
     }
 
     basic_client {
@@ -40,7 +49,11 @@ const DEFAULT_CONFIG_TEMPLATE_PROTO: &'static str = r#"
             max_frequency_step_ppm: 0.001
         }
 
-        max_network_rtt: 0.005 # 5ms
+        legacy_max_network_rtt: 0.005 # 5ms
+
+        max_network_rtt {
+            max_value: 0.005 # 5ms
+        }
     }
     
     realtime_clock_sync {
@@ -64,4 +77,19 @@ lazy_static! {
 
 pub fn default_config_template() -> TimeSyncConfig {
     DEFAULT_CONFIG_TEMPLATE.clone()
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    use std::hint::black_box;
+
+    #[test]
+    fn default_config_valid() {
+        // Shouldn't crash on parsing.
+        black_box(default_config_template);
+    }
+
 }

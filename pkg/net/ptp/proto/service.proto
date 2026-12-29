@@ -1,5 +1,7 @@
 syntax = "proto3";
 
+import "pkg/net/proto/percentile.proto";
+
 package ptp;
 
 service TimeSync {
@@ -41,7 +43,9 @@ message BasicClientConfig {
 
     TimeAdjustmentConfig clock_sync = 3;
 
-    float max_network_rtt = 4;
+    float legacy_max_network_rtt = 4;
+
+    net.PercentileFilterConfig max_network_rtt = 5;
 }
 
 message LeaderConfig {
@@ -51,8 +55,17 @@ message LeaderConfig {
     // The addresses of servers to send sync messages to.
     repeated TimeSyncPeerAddr followers = 2;
 
+    // Maximum time spent on sending a UDP PTP packet and getting a
+    // corresponding response from a follower.
+    //
+    // This is mainly to prevent stalling on unhealthy connections and
+    // does not impact accuracy.
     float ptp_timeout_seconds = 3;
 
+    // Maximum time of a single 'Sync' RPC to a follower.
+    //
+    // This is mainly to prevent stalling on unhealthy connections and
+    // does not impact accuracy.
     float sync_timeout_seconds = 4;
 
     reserved 5;
@@ -61,10 +74,21 @@ message LeaderConfig {
 message FollowerConfig {
     TimeAdjustmentConfig leader_clock_sync = 1;
 
+    // DEPRECATED: Kept around to make sure old cameras continue to work.
+    //
     // Maximum time spent on the network for a sync offset between the leader and follower to be
     // considered reliable.
-    float max_network_rtt = 2;
+    float legacy_max_network_rtt = 2;
 
+    // Maximum time spent on the network for a sync offset between the leader and follower to be
+    // considered reliable.
+    //
+    // - This is calculated per-machine pair.
+    // - Ideally we want to reject all measurements '> wire_time + min_switching_time'
+    //   though min_switching_time will vary across different network switch vendors.
+    net.PercentileFilterConfig max_network_rtt = 4;
+
+    // Maximum age of a leader to follower timestamp sample point for it be accepted.
     float max_sample_age = 3;
 }
 

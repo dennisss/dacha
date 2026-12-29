@@ -190,7 +190,7 @@ async fn main() -> Result<()> {
         service.register_dependency(time_sync.clone()).await;
         server.add_service(time_sync.clone().into_service())?;
 
-        let cam = Arc::new(MocapCamera::create(hardware_config.clone(), ptp_device.clone()).await?);
+        let cam = Arc::new(MocapCamera::create(hardware_config.clone(), ptp_device.clone(), time_sync.clone()).await?);
         service.register_dependency(cam.clone()).await;
         server.add_service(cam.clone().into_service())?;
         

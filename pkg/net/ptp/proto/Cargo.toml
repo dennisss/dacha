@@ -11,6 +11,7 @@ common = { path = "../../../common" }
 protobuf = { path = "../../../protobuf" }
 macros = { path = "../../../macros" }
 rpc = { path = "../../../rpc" }
+net_proto = { path = "../../proto" }
 
 [build-dependencies]
 protobuf_compiler = { path = "../../../protobuf/compiler" }

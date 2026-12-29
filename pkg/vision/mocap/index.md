@@ -39,6 +39,10 @@ Make sure to build or source all the following materials:
     - From the network switch to all cameras + host computer.
     - MEASURE YOUR ROOM FIRST to figure out how long the cables need to be.
         - Assuming you are mounting the cameras around your ceiling, the longest cable you will need must be at least 'ceiling height + room length + room width' long.
+    - The important cable metrics are:
+        - Category: CAT 5e, 6, 7, etc. will all support the 1Gbps ethernet speed we want.
+        - Wire "AWG": 24 or better (smaller number) is recommended to reduce power loss.
+            - "Slim"/"Thin" cables will usually come with worse wire like 26/28 AWG.
     - I buy the [Cable Matters 10Gbps Snagless Cat 6 Ethernet Cable](https://www.amazon.com/Cable-Matters-Snagless-Ethernet-Black/dp/B007NZGPAY) cables on Amazon and those work well.
 - N x 1/4"-20 camera wall mounts
     - These depend a lot on how you plan on mounting the cameras.
@@ -96,6 +100,15 @@ Note: Only Apple Silicon (M1/M2/... chips) builds are currently distributed.
     - Accept the system prompt to allow the software to connect to other devices on your network.
 - Note: Must features are functional in the macOS build but the Grayscale camera previews are currently broken.
 
+### Camera LED Colors
+
+The color LEDs on the front of the cameras are used to indicate the state of the cameras:
+
+- Off/Dark : Camera still booting.
+- Yellow : Camera has successfully booted but no connection is detected to the host computer (see next steps below).
+    - This state is also entered if the host disappears and the camera turns itself off (FPS set to 0).
+- Green : Camera is connected to the host computer
+- Blue : Camera is selected in the UI.
 
 ### Initial Setup
 
@@ -108,16 +121,6 @@ Note: Only Apple Silicon (M1/M2/... chips) builds are currently distributed.
 - Cameras will now start to sync times with each other.
 - Increase the FPS to a non-zero value and wave around the wand in front of the cameras.
     - Verify that markers (white dots) appear in the camera previews on the left side of the UI.
-
-### RGB LED Colors
-
-The color LEDs on the front of the cameras are used to indicate the state of the cameras:
-
-- Off/Dark : Camera still booting.
-- Yellow : Camera has successfully booted but no connection is detected to the host computer.
-    - This state is also entered if the host disappears and the camera turns itself off (FPS set to 0).
-- Green : Camera is connected to the host computer
-- Blue : Camera is selected in the UI.
 
 ### Tuning & Calibration
 

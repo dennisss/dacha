@@ -189,8 +189,7 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
             angle = <span>{o.horizon_angle}&deg;</span>;
         }
 
-        // Slower than gigabit links add enough latency to exceed the PTP follower's
-        // max_network_rtt (10us by default), so time sync stops working.
+        // Slower than gigabit links will have higher network latency so lower timing precision.
         let link_warning = null;
         let link_speed = (camera.link_speed_mbps || 0) * 1;
         if (link_speed > 0 && link_speed < 1000) {

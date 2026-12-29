@@ -15,6 +15,7 @@ executor_multitask = { path = "../executor/multitask" }
 macros = { path = "../macros" }
 base_radix = { path = "../base/radix" }
 libc = "0.2"
+net_proto = { path = "./proto" }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 sys = { path = "../sys" }

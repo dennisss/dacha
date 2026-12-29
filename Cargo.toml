@@ -13,6 +13,8 @@ members = [
 	"pkg/net/ptp",
 	"pkg/net/ptp/core",
 	"pkg/net/packets",
+	"pkg/net/util",
+	"pkg/net/proto",
 	"pkg/reflection",
 	"pkg/asn",
 	"pkg/asn/compiler",

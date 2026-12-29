@@ -74,6 +74,8 @@ async fn main() -> Result<()> {
 
     let args = common::args::parse_args::<Args>()?;
 
+    /*
+
     let mut ptp_config = ptp::TimeSyncNode::default_config();
 
     match args.mode {
@@ -129,4 +131,8 @@ async fn main() -> Result<()> {
 
     println!("Running...");
     service.wait().await
+
+    */
+
+    Ok(())
 }

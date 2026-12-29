@@ -25,6 +25,7 @@ use ptp::SignedDuration;
 use rpi::model::Model;
 use mocap_camera_core::*;
 use math_proto_util::VectorProtoExt;
+use ptp_proto::ptp::TimeSyncConfig;
 
 use crate::sensors::*;
 use crate::pps_divider_client::*;
@@ -82,6 +83,8 @@ struct Shared {
 
     ptp_device: Arc<ptp::PTPDevice>,
 
+    ptp_node: Arc<ptp::TimeSyncNode>,
+
     mono_time_sync: Arc<MonotonicClockTimeSyncer>,
 
     capture_processor: Arc<MocapCameraCaptureProcessor>,
@@ -119,7 +122,8 @@ impl MocapCamera {
 
     pub async fn create(
         hardware_config: Arc<CameraHardwareConfigContainer>,
-        ptp_device: Arc<ptp::PTPDevice>
+        ptp_device: Arc<ptp::PTPDevice>,
+        ptp_node: Arc<ptp::TimeSyncNode>,
     ) -> Result<Self> {
         // Note that will reset the MCU immediately so it will be back in sync with the default
         // config on the host side.
@@ -228,6 +232,7 @@ impl MocapCamera {
             }),
             config,
             ptp_device,
+            ptp_node,
             capture_processor,
             mono_time_sync,
             last_requested: Default::default()
@@ -540,7 +545,10 @@ impl MocapCamera {
                 let mut config = MocapCameraConfigureRequest::default();
                 config.add_rgb_led_colors(Self::disconnected_pps_config().rgb_color);
 
-                let res = Self::configure_inner(shared.clone(), config).await;
+                let res = async {
+                    shared.ptp_node.configure(&TimeSyncConfig::default()).await?;
+                    Self::configure_inner(shared.clone(), config).await
+                }.await;
 
                 if let Err(e) = res {
                     eprintln!("Idle shutdown failed: {}", e);

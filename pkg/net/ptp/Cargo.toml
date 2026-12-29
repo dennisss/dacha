@@ -8,6 +8,7 @@ common = { path = "../../common" }
 base_util = { path = "../../base/util" }
 parsing = { path = "../../parsing" }
 net = { path = "../../net" }
+net_util = { path = "../../net/util" }
 file = { path = "../../file" }
 executor = { path = "../../executor" }
 executor_multitask = { path = "../../executor/multitask" }

@@ -14,6 +14,7 @@ use protobuf::Message;
 use http::Resolver;
 use executor::sync::AsyncVariable;
 use ptp_core::BasicTimeNode;
+use net_util::percentile::PercentileFilter;
 
 use crate::signed_duration::*;
 use crate::socket::*;
@@ -51,10 +52,10 @@ struct State {
     last_tx: Option<SentPacket>,
 }
 
-#[derive(Default)]
 struct FollowerState {
     pi_filter: PIFilterState,
     last_sync: Option<LastSyncMetadata>,
+    max_network_rtt: PercentileFilter,
 }
 
 struct LastSyncMetadata {
@@ -176,13 +177,21 @@ impl TimeSyncNode {
             state.config = config.clone();
 
             if config.has_follower() {
-                state.follower_state = Some(FollowerState::default());
+                state.follower_state = Some(FollowerState {
+                    pi_filter: Default::default(),
+                    last_sync: Default::default(),
+                    max_network_rtt: PercentileFilter::new(config.follower().max_network_rtt().clone()),
+                });
             } else {
                 state.follower_state = None;
             }
 
             if config.has_basic_client() {
-                state.basic_client_state = Some(FollowerState::default());
+                state.basic_client_state = Some(FollowerState {
+                    pi_filter: Default::default(),
+                    last_sync: Default::default(),
+                    max_network_rtt: PercentileFilter::new(config.basic_client().max_network_rtt().clone()),
+                });
             } else {
                 state.basic_client_state = None;
             }
@@ -228,7 +237,9 @@ impl TimeSyncNode {
 
             let rtt = Duration::from_nanos(rtt);
 
-            if rtt > Duration::from_secs_f32(state.config.follower().max_network_rtt()) {
+            follower_state.max_network_rtt.insert(rtt.as_secs_f32());
+
+            if rtt > Duration::from_secs_f32(follower_state.max_network_rtt.get()) {
                 return Err(format_err!("Sync RTT is too long: {:?}", rtt));
             }
 
@@ -350,20 +361,23 @@ impl TimeSyncNode {
         ).await??);
 
         let end_ptp_time: Duration = shared.ptp_device.get_time()?.into();
-
-        let rtt = end_ptp_time - start_ptp_time;
-        if rtt > Duration::from_secs_f32(config.basic_client().max_network_rtt()) {
-            return Err(format_err!("Sync RTT is too large: {:?}", rtt));
-        }
-
-        let local_time = start_ptp_time + rtt / 2;
-        
+ 
         lock!(state <= shared.state.lock().await?, {
 
             let state = &mut *state;
 
             let follower_state = state.basic_client_state.as_mut()
                 .ok_or_else(|| err_msg("Not currently a basic client"))?;
+
+            let rtt = end_ptp_time - start_ptp_time;
+            
+            follower_state.max_network_rtt.insert(rtt.as_secs_f32());
+
+            if rtt > Duration::from_secs_f32(follower_state.max_network_rtt.get()) {
+                return Err(format_err!("Sync RTT is too large: {:?}", rtt));
+            }
+
+            let local_time = start_ptp_time + rtt / 2;
 
             let error = SignedDuration::from(remote_time) - SignedDuration::from(local_time);
 

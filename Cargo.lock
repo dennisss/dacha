@@ -3316,6 +3316,7 @@ dependencies = [
  "libc",
  "macros",
  "mio",
+ "net_proto",
  "parsing",
  "parsing_compiler",
  "regexp_macros",
@@ -3349,6 +3350,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "net_proto"
+version = "0.0.0"
+dependencies = [
+ "common",
+ "macros",
+ "protobuf",
+ "protobuf_compiler",
+]
+
+[[package]]
 name = "net_router"
 version = "0.1.0"
 dependencies = [
@@ -3368,6 +3379,23 @@ dependencies = [
  "parsing",
  "regexp_macros",
  "sys",
+]
+
+[[package]]
+name = "net_util"
+version = "0.1.0"
+dependencies = [
+ "automata",
+ "base_util",
+ "common",
+ "crypto",
+ "executor",
+ "executor_multitask",
+ "macros",
+ "net_proto",
+ "parsing",
+ "protobuf",
+ "regexp_macros",
 ]
 
 [[package]]
@@ -4333,6 +4361,7 @@ dependencies = [
  "http",
  "macros",
  "net",
+ "net_util",
  "parsing",
  "parsing_compiler",
  "protobuf",
@@ -4369,6 +4398,7 @@ version = "0.0.0"
 dependencies = [
  "common",
  "macros",
+ "net_proto",
  "protobuf",
  "protobuf_compiler",
  "rpc",

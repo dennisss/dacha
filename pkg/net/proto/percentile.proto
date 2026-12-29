@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package net;
+
+message PercentileFilterConfig {
+    // Absolute max value returned by the filter.
+    float max_value = 1;
+
+    // Maximum number of recent values to maintain in the sliding window.
+    uint32 window_size = 2;
+
+    // Until we have at least this many observations, always return the max value.
+    uint32 min_window_size = 3;
+
+    // Percentile in the range `[0, 1)` in the sliding window of recent values
+    // to use as the generated threshold value. 
+    float percentile = 4;
+
+    // Fixed value that is added on top of whatever the 
+    float slack = 5;
+}

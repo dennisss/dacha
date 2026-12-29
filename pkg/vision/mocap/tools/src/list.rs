@@ -32,7 +32,7 @@ impl ListCommand {
         for (camera_id, endpoint) in cams {
             let camera_id_str = entity_id_to_string(camera_id).unwrap();
 
-            println!("- {} : {}", camera_id, endpoint);
+            println!("- {} : {}", camera_id_str, endpoint);
         }
 
         Ok(())
