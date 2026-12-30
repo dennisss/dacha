@@ -39,14 +39,35 @@ impl AlphaBetaEstimator3D {
 
     pub fn update(&mut self, observed_position: &Vector3d) {
         let r = observed_position - &self.x;
-        let dt = self.last_dt.take().unwrap();
-
         self.x += r.clone() * self.alpha;
+
+        // No prediction since the last update so nothing is known about the speed.
+        let dt = match self.last_dt.take() {
+            Some(v) if v > 0.0 => v,
+            _ => return
+        };
+
         self.v += r * (self.beta / dt);
 
         let speed = self.v.norm().abs();
         if speed.abs() > self.max_speed {
             self.v *= self.max_speed / speed;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use math::matrix::vec3d;
+
+    use super::*;
+
+    #[test]
+    fn second_update_replaces_the_position() {
+        let mut estimator = AlphaBetaEstimator3D::new(&vec3d(0.0, 0.0, 0.0), 1.0, 0.6, 5.0);
+        estimator.predict(0.01);
+        estimator.update(&vec3d(0.02, 0.0, 0.0));
+        estimator.update(&vec3d(0.01, 0.0, 0.0));
+        assert!((estimator.x() - vec3d(0.01, 0.0, 0.0)).norm() < 1e-9);
     }
 }

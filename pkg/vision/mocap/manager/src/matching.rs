@@ -112,6 +112,9 @@ struct TrackedPointState {
     /// TODO: Just use a bitmap.
     camera_ids: Vec<u64>,
 
+    /// Same as 'camera_ids' but as (camera index, index into current_2d_points).
+    observations: Vec<(usize, usize)>,
+
     predictor: AlphaBetaEstimator3D,
 
     last_observed_time: u64,
@@ -394,6 +397,7 @@ impl BlobMatcher {
             id,
             position: pt.clone(),
             camera_ids: vec![],
+            observations: vec![],
             predictor: AlphaBetaEstimator3D::new(&pt, self.config.predictor_alpha(), self.config.predictor_beta(), self.config.max_marker_speed()),
             // TODO: Pass in the current frame time more directly or rename this variable?
             last_observed_time: self.last_predicted_time,
@@ -500,10 +504,33 @@ impl BlobMatcher {
             if track.len() >= (self.config.min_num_rematches() as usize) {
                 // TODO: Deduplicate with finalize_track
                 {
-                    let (pt, error_sum) = match self.triangulate_track_with_guess(&track, &predicted_position) {
+                    let (mut pt, _) = match self.triangulate_track_with_guess(&track, &predicted_position) {
                         Some(v) => v,
                         None => continue
                     };
+
+                    // The prediction is off when the marker accelerates quickly, so some cameras
+                    // may only see it close to the triangulated position.
+                    if track.len() < self.camera_params.len() {
+                        let num_predicted = track.len();
+                        for cam_idx in 0..self.camera_params.len() {
+                            if track[..num_predicted].iter().any(|(i, _)| *i == cam_idx) {
+                                continue;
+                            }
+                            if let Some(idx) = self.find_point_match(&pt, cam_idx) {
+                                track.push((cam_idx, idx));
+                            }
+                        }
+
+                        if track.len() > num_predicted {
+                            match self.triangulate_track_with_guess(&track, &pt) {
+                                Some((v, _)) => pt = v,
+                                None => track.truncate(num_predicted)
+                            }
+                        }
+                    }
+
+                    self.remove_wrong_views(&mut track, &mut pt);
 
                     if self.config.fast_rematch_old_points() {
                         old_point.predictor.update(&pt);
@@ -515,6 +542,7 @@ impl BlobMatcher {
                             old_point.camera_ids.push(self.camera_params[camera_idx].id);
                             self.current_2d_points[camera_idx][point_idx].claimed = true;
                         }
+                        old_point.observations = track;
 
                         self.current_3d_points.push(old_point);
 
@@ -538,6 +566,7 @@ impl BlobMatcher {
             // Pass through to output point set. Will be handled again in 'match_new_and_old_points'
             old_point.position = predicted_position;
             old_point.camera_ids.clear();
+            old_point.observations.clear();
             self.current_3d_points.push(old_point);
         }
 
@@ -609,23 +638,39 @@ impl BlobMatcher {
                 }
             }
 
-            // NOTE: New points are ahead of old points in the vector so
-            // swap_remove here should be safe without more index management.
-            let new_point = self.current_3d_points.swap_remove(nearest_idx);
-
-            let old_point = &mut self.current_3d_points[i];
+            // Both are visible in this frame, so they are only the same marker if they are at
+            // (almost) the same position.
             let old_matched = !old_point.camera_ids.is_empty();
-
-            // TODO: Maybe re-triangulate if the old point also had some camera_ids.
-
-            // TODO: Merge with old camera_ids if any.
-            old_point.camera_ids.extend(new_point.camera_ids);
-
-            // TODO: Refactor the code so that we only ever call predictor.update() on one place
-            if !old_matched {
-                old_point.predictor.update(&new_point.position);
+            if old_matched && nearest_distance >= self.config.min_marker_distance() {
+                continue;
             }
 
+            // NOTE: New points are ahead of old points in the vector so
+            // swap_remove here should be safe without more index management.
+            let mut new_point = self.current_3d_points.swap_remove(nearest_idx);
+
+            if old_matched {
+                // Use the cameras of both. The new point has at least as many cameras.
+                let mut track = new_point.observations.clone();
+                for view in &self.current_3d_points[i].observations {
+                    if !track.iter().any(|(camera_idx, _)| *camera_idx == view.0) {
+                        track.push(*view);
+                    }
+                }
+
+                if let Some((mut pt, _)) = self.triangulate_track_with_guess(&track, &new_point.position) {
+                    self.remove_wrong_views(&mut track, &mut pt);
+                    new_point.position = pt;
+                    new_point.camera_ids = track.iter().map(|(i, _)| self.camera_params[*i].id).collect();
+                    new_point.observations = track;
+                }
+            }
+
+            let old_point = &mut self.current_3d_points[i];
+            old_point.camera_ids = new_point.camera_ids;
+            old_point.observations = new_point.observations;
+            // NOTE: If the old point was matched as well, this only replaces its position.
+            old_point.predictor.update(&new_point.position);
             old_point.position = new_point.position;
             old_point.last_observed_time = new_point.last_observed_time;
 
@@ -787,6 +832,45 @@ impl BlobMatcher {
 
     }
 
+    /// Largest reprojection error of all views in pixels.
+    fn max_view_error(&self, track: &[(usize, usize)], pt: &Vector3d) -> f64 {
+        track.iter().map(|(camera_idx, point_idx)| {
+            let params = &self.camera_params[*camera_idx];
+            let expected_pt = params.intrinsics.project_point(
+                &(rotate_by_axis_angle(pt, &params.extrinsics.rotation) + &params.extrinsics.translation));
+            (&self.current_2d_points[*camera_idx][*point_idx].raw_point - expected_pt).norm()
+        }).fold(0.0, f64::max)
+    }
+
+    /// Removes cameras which don't agree with the others, e.g. because they only see a part of
+    /// the marker. At least 3 cameras must remain as 2 cameras can't confirm each other.
+    fn remove_wrong_views(&self, track: &mut Vec<(usize, usize)>, pt: &mut Vector3d) {
+        let limit = self.config.max_view_error();
+        while limit > 0.0 && track.len() > 3 {
+            let error = self.max_view_error(track, pt);
+            if error <= limit {
+                return;
+            }
+
+            // The wrong camera pulls the point towards itself, so it doesn't always have the
+            // largest error.
+            let best = (0..track.len()).filter_map(|i| {
+                let mut rest = track.clone();
+                rest.remove(i);
+                let (rest_pt, _) = self.triangulate_track_with_guess(&rest, pt)?;
+                Some((self.max_view_error(&rest, &rest_pt), rest, rest_pt))
+            }).min_by(|a, b| a.0.total_cmp(&b.0));
+
+            match best {
+                Some((rest_error, rest, rest_pt)) if rest_error < 0.5 * error => {
+                    *track = rest;
+                    *pt = rest_pt;
+                }
+                _ => return
+            }
+        }
+    }
+
     /// Add a new point to the output set based on the given set of 2d point observations.
     ///
     /// - Note that 2d points aren't marked as 'claimed' until this function runs.
@@ -799,10 +883,13 @@ impl BlobMatcher {
             }
         }
 
-        let (pt, _) = match self.triangulate_track_with_guess(track, rough_pt) {
+        let (mut pt, _) = match self.triangulate_track_with_guess(track, rough_pt) {
             Some(v) => v,
             None => return
         };
+
+        let mut track = track.to_vec();
+        self.remove_wrong_views(&mut track, &mut pt);
         
         // NOTE: The process by which we construct tracks should ensure that the
         // RMS error is low so there is no need to check it. 
@@ -819,6 +906,7 @@ impl BlobMatcher {
             id: 0,
             position: pt.clone(),
             camera_ids,
+            observations: track,
             predictor: AlphaBetaEstimator3D::new(&pt, self.config.predictor_alpha(), self.config.predictor_beta(), self.config.max_marker_speed()),
             // TODO: Pass in the current frame time more directly or rename this variable?
             last_observed_time: self.last_predicted_time,
@@ -850,5 +938,172 @@ fn squared(v: f64) -> f64 {
     v * v
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
 
+    #[test]
+    fn fast_acceleration_uses_all_cameras() {
+        let mut config = BlobMatchingConfig::default();
+        protobuf::text::parse_text_proto(r#"
+            min_num_matches: 3
+            min_num_rematches: 2
+            max_reprojection_error: 2.0
+            min_marker_distance: 0.015
+            ghosting_limit_secs: 0.4
+            predictor_alpha: 1
+            predictor_beta: 0.6
+            max_marker_speed: 5
+            max_point_jump: 0.1
+            min_old_point_matching_ratio: 1.5
+            fast_rematch_old_points: true
+        "#, &mut config).unwrap();
 
+        // Two cameras look along the direction of the movement so they still see the marker close
+        // to the predicted position. The other two see it from the side.
+        let cameras = [vec3d(0.0, 0.0, 0.0), vec3d(0.0, 0.1, 0.0), vec3d(0.0, 1.5, 0.0), vec3d(0.0, -1.5, 0.0)]
+            .iter().enumerate().map(|(i, rotation)| CameraParameters {
+                id: (i + 1) as u64,
+                intrinsics: CameraIntrinsicsModel::from_nominal_params(1920, 1200, 6.0, 0.003),
+                extrinsics: CameraExtrinsics { rotation: rotation.clone(), translation: vec3d(0.0, 0.0, 2.5) },
+            }).collect::<Vec<_>>();
+
+        let mut matcher = BlobMatcher::new(&config);
+        matcher.set_camera_parameters(&cameras);
+
+        for (frame, z) in [0.0, 0.0, 0.0, 0.01, 0.03].iter().enumerate() {
+            let position = vec3d(0.0, 0.0, *z);
+            let mut blobs = ReadBlobsResponse::default();
+            blobs.set_frame_timestamp(1_000_000_000 + (frame as u64) * 16_666_666);
+            for camera in &cameras {
+                let point = camera.intrinsics.project_point(
+                    &(rotate_by_axis_angle(&position, &camera.extrinsics.rotation) + &camera.extrinsics.translation));
+                let result = blobs.new_cameras();
+                result.set_camera_id(camera.id);
+                let blob = result.results_mut().new_blobs();
+                blob.set_x(point[0] as f32);
+                blob.set_y(point[1] as f32);
+            }
+
+            let points = matcher.run(&blobs);
+            assert_eq!(points.len(), 1);
+            assert_eq!(points[0].id, 1);
+            assert_eq!(points[0].camera_ids.len(), 4, "frame {}", frame);
+            assert!((&points[0].position - &position).norm() < 1e-5, "frame {}", frame);
+        }
+    }
+
+    /// Position error in mm if one of 4 cameras sees the marker 1.5 pixels beside its center.
+    fn error_with_wrong_view(max_view_error: f64) -> (f64, usize) {
+        let mut config = BlobMatchingConfig::default();
+        protobuf::text::parse_text_proto(r#"
+            min_num_matches: 3
+            min_num_rematches: 2
+            max_reprojection_error: 2.0
+            min_marker_distance: 0.015
+            ghosting_limit_secs: 0.4
+            predictor_alpha: 1
+            predictor_beta: 0.6
+            max_marker_speed: 5
+            max_point_jump: 0.1
+            min_old_point_matching_ratio: 1.5
+            fast_rematch_old_points: true
+        "#, &mut config).unwrap();
+        config.set_max_view_error(max_view_error);
+
+        let cameras = [vec3d(0.0, 0.6, 0.0), vec3d(0.6, 0.0, 0.0), vec3d(0.0, -0.6, 0.0), vec3d(-0.6, 0.0, 0.0)]
+            .iter().enumerate().map(|(i, rotation)| CameraParameters {
+                id: (i + 1) as u64,
+                intrinsics: CameraIntrinsicsModel::from_nominal_params(1920, 1200, 6.0, 0.003),
+                extrinsics: CameraExtrinsics { rotation: rotation.clone(), translation: vec3d(0.0, 0.0, 2.5) },
+            }).collect::<Vec<_>>();
+
+        let mut matcher = BlobMatcher::new(&config);
+        matcher.set_camera_parameters(&cameras);
+
+        let mut out = (0.0, 0);
+        for frame in 0..5u64 {
+            let mut blobs = ReadBlobsResponse::default();
+            blobs.set_frame_timestamp(1_000_000_000 + frame * 16_666_666);
+            for camera in &cameras {
+                let point = camera.intrinsics.project_point(&camera.extrinsics.translation);
+                let result = blobs.new_cameras();
+                result.set_camera_id(camera.id);
+                let blob = result.results_mut().new_blobs();
+                blob.set_x((point[0] + if frame >= 2 && camera.id == 1 { 1.5 } else { 0.0 }) as f32);
+                blob.set_y(point[1] as f32);
+            }
+
+            let points = matcher.run(&blobs);
+            assert_eq!(points.len(), 1);
+            assert_eq!(points[0].id, 1);
+            out = (points[0].position.norm() * 1000.0, points[0].camera_ids.len());
+        }
+        out
+    }
+
+    #[test]
+    fn new_marker_beside_a_visible_one_is_found() {
+        let mut config = BlobMatchingConfig::default();
+        protobuf::text::parse_text_proto(r#"
+            min_num_matches: 3
+            min_num_rematches: 2
+            max_reprojection_error: 2.0
+            min_marker_distance: 0.015
+            ghosting_limit_secs: 0.4
+            predictor_alpha: 1
+            predictor_beta: 0.6
+            max_marker_speed: 5
+            max_point_jump: 0.1
+            min_old_point_matching_ratio: 1.5
+            fast_rematch_old_points: true
+        "#, &mut config).unwrap();
+
+        let cameras = [vec3d(0.0, 0.6, 0.0), vec3d(0.6, 0.0, 0.0), vec3d(0.0, -0.6, 0.0), vec3d(-0.6, 0.0, 0.0)]
+            .iter().enumerate().map(|(i, rotation)| CameraParameters {
+                id: (i + 1) as u64,
+                intrinsics: CameraIntrinsicsModel::from_nominal_params(1920, 1200, 6.0, 0.003),
+                extrinsics: CameraExtrinsics { rotation: rotation.clone(), translation: vec3d(0.0, 0.0, 2.5) },
+            }).collect::<Vec<_>>();
+
+        let mut matcher = BlobMatcher::new(&config);
+        matcher.set_camera_parameters(&cameras);
+
+        // The second marker appears 60 mm beside the first one.
+        let markers = [vec3d(0.0, 0.0, 0.0), vec3d(0.05, 0.03, 0.02)];
+        for frame in 0..6u64 {
+            let visible = &markers[..if frame < 3 { 1 } else { 2 }];
+            let mut blobs = ReadBlobsResponse::default();
+            blobs.set_frame_timestamp(1_000_000_000 + frame * 16_666_666);
+            for camera in &cameras {
+                let result = blobs.new_cameras();
+                result.set_camera_id(camera.id);
+                for position in visible {
+                    let point = camera.intrinsics.project_point(
+                        &(rotate_by_axis_angle(position, &camera.extrinsics.rotation) + &camera.extrinsics.translation));
+                    let blob = result.results_mut().new_blobs();
+                    blob.set_x(point[0] as f32);
+                    blob.set_y(point[1] as f32);
+                }
+            }
+
+            let points = matcher.run(&blobs);
+            assert_eq!(points.len(), visible.len(), "frame {}", frame);
+            for (point, position) in points.iter().zip(visible) {
+                assert!((&point.position - position).norm() < 1e-5, "frame {}", frame);
+                assert_eq!(point.camera_ids.len(), 4, "frame {}", frame);
+            }
+        }
+    }
+
+    #[test]
+    fn wrong_view_is_not_used() {
+        let (error, num_cameras) = error_with_wrong_view(0.0);
+        assert!(error > 0.3, "{}", error);
+        assert_eq!(num_cameras, 4);
+
+        let (error, num_cameras) = error_with_wrong_view(0.6);
+        assert!(error < 0.01, "{}", error);
+        assert_eq!(num_cameras, 3);
+    }
+}

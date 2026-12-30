@@ -67,6 +67,11 @@ message BlobMatchingConfig {
 
     // In m/s
     double max_marker_speed = 11;
+
+    // If non-zero, a camera is not used for a point if it is more than this many pixels off
+    // and at least 3 other cameras agree at least twice as well without it (e.g. because the
+    // marker is partially hidden for this camera).
+    double max_view_error = 13;
 }
 
 message TrackedPointProto {
