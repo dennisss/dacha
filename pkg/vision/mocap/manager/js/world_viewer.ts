@@ -229,7 +229,7 @@ export class MocapWorldViewer {
         this._point_material_none = new THREE.MeshBasicMaterial({ color: 0x888888, transparent: true, opacity: 0.6 });
         this._selected_point_material = new THREE.MeshBasicMaterial({ color: 0xFF3B30 });
         this._camera_material = new THREE.LineBasicMaterial({ color: 0x34C759 });
-        this._selected_camera_material = new THREE.LineBasicMaterial({ color: 0xFF9500 });
+        this._selected_camera_material = new THREE.LineBasicMaterial({ color: 0x00BBFF });
         this._link_material = new THREE.LineBasicMaterial({ color: 0x8E8E93 });
         this._ray_material = new THREE.LineDashedMaterial({ color: 0xFF3B30, dashSize: 0.1, gapSize: 0.1, linewidth: RAY_THICKNESS });
 

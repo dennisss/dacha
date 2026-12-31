@@ -287,13 +287,19 @@ impl MocapManager {
         // NOTE: Should be done after the extrinsics/intrinscs are setup.
         resources.spawn_interruptable("matcher", MocapManagerInner::matching_task(shared.clone())).await;
 
+        let inner = MocapManagerInner {
+            shared: shared.clone()
+        };
+
+        if config.aux_rpc_server().autostart() {
+            shared.aux_rpc_server.start(inner.to_service(), config.aux_rpc_server()).await?;
+        }
+
         drop(config);
 
         Ok(Self {
             resources,
-            inner: MocapManagerInner {
-                shared
-            }
+            inner
         })
     }
 
@@ -416,6 +422,12 @@ impl MocapManagerInner {
     pub async fn execute(&self, req: &ExecuteRequest) -> Result<ExecuteResponse> {
 
         match req.command_case() {
+            ExecuteRequestCommandCase::PatchConfig(cmd) => {
+                let writer_lock = self.shared.config_writer_lock.lock().await?;
+                self.apply_config_patch(cmd.config()).await?;
+                drop(writer_lock);
+            }
+
             ExecuteRequestCommandCase::ConfigureCameras(config) => {
                 let writer_lock = self.shared.config_writer_lock.lock().await?;
 

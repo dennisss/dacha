@@ -54,18 +54,18 @@ service Camera {
 }
 
 message MocapCameraConfigureRequest {
-    uint32 frame_rate = 1;
+    optional uint32 frame_rate = 1;
 
-    uint32 exposure_micros = 2;
+    optional uint32 exposure_micros = 2;
 
     // All pixels with value < this value are ignored as background space.
     // Value from 1 to 255
-    uint32 pixel_threshold = 3;
+    optional uint32 pixel_threshold = 3;
 
     // 0-1 percentage of power to use for the strobes.
     // Note that depending on frame_rate and exposure_micros,
     // 100% may not be achievable.
-    float strobe_power = 4;
+    optional float strobe_power = 4;
 
     BlobFilterConfig blob_filter = 5;
 
@@ -77,7 +77,7 @@ message MocapCameraConfigureRequest {
 
     // TODO: Move this to the manager config since it only applies to groups of cameras
     // and is not read by the individual camera nodes.
-    bool leds_on = 9;
+    optional bool leds_on = 9;
 
     // Client specified revision of this config.
     // This is set by the manager to track if a camera needs to be reconfigured

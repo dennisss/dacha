@@ -1,6 +1,5 @@
 import React from "react";
 import { Router } from "pkg/web/lib/router";
-import { PageContext } from "pkg/web/lib/page";
 import { Title } from "pkg/web/lib/title";
 import { Navbar } from "./navbar";
 import { compare_values, deep_copy } from "pkg/web/lib/utils";
@@ -13,14 +12,14 @@ import { entity_id_to_string } from "./utils";
 import { PropertiesTable } from "pkg/cnc/monitor/js/properties_table";
 import { FrameViewer } from "./frame_viewer";
 import { GamepadPressWatcher } from "./gamepad";
+import { MocapPageContext } from "./context";
 
 
 export interface CheckerboardPageProps {
-    context: PageContext,
+    context: MocapPageContext,
 }
 
 interface CheckerboardPageState {
-    status: any,
     live: boolean,
     frame_index: any
 }
@@ -28,7 +27,6 @@ interface CheckerboardPageState {
 export class CheckerboardPage extends React.Component<CheckerboardPageProps, CheckerboardPageState> {
 
     state = {
-        status: null,
         live: true,
         frame_index: 0,
         pending_config: null,
@@ -40,8 +38,6 @@ export class CheckerboardPage extends React.Component<CheckerboardPageProps, Che
         // TODO: Need to leave this page if not currently calibrating.
 
         super(props);
-        this._get_status();
-
 
         this._gamepad_watcher = new GamepadPressWatcher(() => {
 
@@ -59,33 +55,9 @@ export class CheckerboardPage extends React.Component<CheckerboardPageProps, Che
         this._gamepad_watcher.stop();
     }
 
-
-    _get_status = async () => {
-        if (this.props.context.channel.aborted()) {
-            return;
-        }
-
-        try {
-            await this._get_status_once();
-        } catch (e) {
-            console.error(e);
-        }
-
-        setTimeout(this._get_status, 2000);
-    }
-
-    async _get_status_once() {
-        let res = await this.props.context.channel.call('mocap.Manager', 'Status', {});
-        if (!res.status.ok()) {
-            throw res.status.toString();
-        }
-
-        this.setState({ status: res.responses[0] });
-    }
-
     _render_controls(mode) {
 
-        let status = this.state.status;
+        let status = this.props.context.app.status;
         if (!status.groups) {
             return;
         }
@@ -134,17 +106,14 @@ export class CheckerboardPage extends React.Component<CheckerboardPageProps, Che
 
         let data = deep_copy(this.state.pending_config);
 
-        try {
-            let mode = this.state.status.mode.checkerboard_calibration;
+        let status = this.props.context.app.status;
 
-            let res = await this.props.context.channel.call('mocap.Manager', 'Execute', {
+        try {
+            let mode = status.mode.checkerboard_calibration;
+
+            await this.props.context.execute({
                 configure_cameras: { camera_id: mode.camera_id, config: data },
             });
-            if (!res.status.ok()) {
-                throw res.status.toString();
-            }
-
-            await this._get_status_once();
 
         } finally {
             this._pending_update = false;
@@ -157,26 +126,13 @@ export class CheckerboardPage extends React.Component<CheckerboardPageProps, Che
         }
     }
 
-    _execute = async (req, done) => {
-
-        try {
-            let res = await this.props.context.channel.call('mocap.Manager', 'Execute', req);
-            if (!res.status.ok()) {
-                throw res.status.toString();
-            }
-
-            await this._get_status_once();
-
-        } finally {
-            done()
-        }
-    }
-
     // TODO: This must also make the button start spinning.
     _click_capture = (done) => {
-        this._execute({ capture_checkerboard_frame: true }, () => {
+        this.props.context.execute({ capture_checkerboard_frame: true }, () => {
+            let status = this.props.context.app.status;
+
             // TODO: only do on success.
-            let num_frames = (this.state.status.mode.checkerboard_calibration.frames || []).length;
+            let num_frames = (status.mode.checkerboard_calibration.frames || []).length;
             this.setState({ live: false, frame_index: num_frames - 1 });
 
             done();
@@ -252,13 +208,13 @@ export class CheckerboardPage extends React.Component<CheckerboardPageProps, Che
                             this._click_capture(done)
                         })}
                         {make_button('Process', 'outline-primary', (done) => {
-                            this._execute({ process_checkerboard_calibration: {} }, done)
+                            this.props.context.execute({ process_checkerboard_calibration: {} }, done)
                         })}
                         {make_button('Apply', 'outline-primary', (done) => {
-                            this._execute({ apply_checkerboard_calibration: {} }, done)
+                            this.props.context.execute({ apply_checkerboard_calibration: {} }, done)
                         })}
                         {make_button('Cancel', 'outline-primary', (done) => {
-                            this._execute({ cancel_checkerboard_calibration: {} }, done)
+                            this.props.context.execute({ cancel_checkerboard_calibration: {} }, done)
                         })}
                     </div>
                     <div style={{ marginTop: 10, marginBottom: -10 }}>
@@ -275,9 +231,10 @@ export class CheckerboardPage extends React.Component<CheckerboardPageProps, Che
     }
 
     _render_frame_viewer(mode) {
+        let status = this.props.context.app.status;
 
         let camera = null;
-        this.state.status.cameras.map((c) => {
+        status.cameras.map((c) => {
             if (c.id == mode.camera_id) {
                 camera = c;
             }
@@ -361,7 +318,7 @@ export class CheckerboardPage extends React.Component<CheckerboardPageProps, Che
     }
 
     render() {
-        let status = this.state.status;
+        let status = this.props.context.app.status;
         if (!status) {
             return <div></div>;
         };

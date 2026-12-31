@@ -26,7 +26,6 @@ export class WebSocketConnection {
         sock.binaryType = 'arraybuffer';
 
         sock.onopen = () => {
-            console.log('WebSocket opened!');
             this._socket_open = true;
 
             this._send_queue.map((s) => this._socket.send(s));

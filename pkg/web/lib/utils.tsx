@@ -28,3 +28,21 @@ export function extend(base: any, diff: any): any {
     Object.assign(v, diff);
     return v;
 }
+
+export function merge(base: any, diff: any): any {
+    let v = deep_copy(base);
+
+    function is_object(v) {
+        return typeof (v) === 'object' && !(v instanceof Array);
+    }
+
+    Object.keys(diff).map((key) => {
+        if (is_object(v[key]) && is_object(diff[key])) {
+            v[key] = merge(v[key], diff[key]);
+        } else {
+            v[key] = diff[key];
+        }
+    });
+
+    return v;
+}

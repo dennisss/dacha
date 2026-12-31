@@ -13,20 +13,19 @@ import { entity_id_to_string } from "./utils";
 import { PropertiesTable } from "pkg/cnc/monitor/js/properties_table";
 import { DARK_MODE } from "pkg/web/lib/dark";
 import { FrameViewer } from "./frame_viewer";
+import { MocapPageContext } from "./context";
 
 export interface CamerasPageProps {
-    context: PageContext,
+    context: MocapPageContext,
 }
 
 interface CamerasPageState {
-    status: any,
     blobs: any,
 }
 
 export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageState> {
 
     state = {
-        status: null,
         blobs: null,
         pending_config: null,
 
@@ -40,31 +39,7 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
 
     constructor(props: CamerasPageProps) {
         super(props);
-        this._get_status();
         this._read_blobs();
-    }
-
-    _get_status = async () => {
-        if (this.props.context.channel.aborted()) {
-            return;
-        }
-
-        try {
-            await this._get_status_once();
-        } catch (e) {
-            console.error(e);
-        }
-
-        setTimeout(this._get_status, 2000);
-    }
-
-    async _get_status_once() {
-        let res = await this.props.context.channel.call('mocap.Manager', 'Status', {});
-        if (!res.status.ok()) {
-            throw res.status.toString();
-        }
-
-        this.setState({ status: res.responses[0] });
     }
 
     _read_blobs = async () => {
@@ -88,21 +63,6 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
             // console.log('BLOBS', msg);
 
             this.setState({ blobs: msg });
-        }
-    }
-
-    _execute = async (req, done) => {
-
-        try {
-            let res = await this.props.context.channel.call('mocap.Manager', 'Execute', req);
-            if (!res.status.ok()) {
-                throw res.status.toString();
-            }
-
-            await this._get_status_once();
-
-        } finally {
-            done()
         }
     }
 
@@ -203,7 +163,9 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
         }
 
         let config = {};
-        (this.state.status.config.per_camera || []).map((c) => {
+
+        let status = this.props.context.app.status;
+        (status.config.per_camera || []).map((c) => {
             if (c.camera_id == camera.id) {
                 config = c;
             }
@@ -212,23 +174,21 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
         return (
             <tr key={camera.id} className={active ? 'table-active' : ''} style={{ cursor: "pointer" }}
 
-                onClick={async () => {
-                    // TODO: Error monitoring.
-                    await this.props.context.channel.call('mocap.Manager', 'Execute', {
+                onClick={() => {
+                    this.props.context.execute({
                         select_camera: (active ? 0 : camera.id)
                     });
-                    this._get_status_once()
                 }}
             >
                 <td>
                     <input className="form-check-input" checked={config.enabled ? true : false} type="checkbox"
                         onChange={() => {
-                            this._execute({
+                            this.props.context.execute({
                                 set_camera_enabled: {
                                     camera_id: camera.id,
                                     enabled: !config.enabled
                                 }
-                            }, () => { });
+                            });
                         }}
                         onClick={(e) => {
                             e.stopPropagation();
@@ -269,15 +229,9 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
         let data = deep_copy(this.state.pending_config);
 
         try {
-            let res = await this.props.context.channel.call('mocap.Manager', 'Execute', {
+            await this.props.context.execute({
                 configure_cameras: { config: data },
             });
-            if (!res.status.ok()) {
-                throw res.status.toString();
-            }
-
-            await this._get_status_once();
-
         } finally {
             this._pending_update = false;
 
@@ -290,7 +244,7 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
     }
 
     _render_blob_views() {
-        let status = this.state.status;
+        let status = this.props.context.app.status;
 
         let frame_text = 'Frame: ?';
         if (this.state.blobs) {
@@ -431,12 +385,10 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
                                     padding: 5,
                                     fontFamily: "Noto Sans Mono"
                                 }}
-                                onClick={async () => {
-                                    // TODO: Error monitoring.
-                                    await this.props.context.channel.call('mocap.Manager', 'Execute', {
+                                onClick={() => {
+                                    this.props.context.execute({
                                         select_camera: (active ? 0 : camera.id)
                                     });
-                                    this._get_status_once()
                                 }}
                             >
                                 <div style={{
@@ -489,7 +441,7 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
     }
 
     _render_blob_list() {
-        let status = this.state.status;
+        let status = this.props.context.app.status;
 
         let active_camera = null;
         (status.cameras || []).map((c) => {
@@ -558,8 +510,7 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
     }
 
     _render_controls() {
-
-        let status = this.state.status;
+        let status = this.props.context.app.status;
         if (!status.groups) {
             return;
         }
@@ -585,7 +536,7 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
     }
 
     _render_intrinsics_card() {
-        let status = this.state.status;
+        let status = this.props.context.app.status;
 
         let active_camera = null;
         (status.cameras || []).map((c) => {
@@ -620,14 +571,14 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
                 </div>
                 <CardBody>
                     <Button preset="outline-primary" onClick={(done) => {
-                        this._execute({
+                        this.props.context.execute({
                             start_checkerboard_calibration: { camera_id: active_camera.id }
                         }, done)
                     }}>
                         Start Checkerboard Calibration
                     </Button>
                     <Button style={{ marginLeft: 10 }} preset="outline-primary" disabled={!config.intrinsics || have_good_factory} onClick={(done) => {
-                        this._execute({
+                        this.props.context.execute({
                             save_factory_intrinsics: { camera_id: active_camera.id }
                         }, done)
                     }}>
@@ -640,7 +591,7 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
     }
 
     _render_extrinsics_card() {
-        let status = this.state.status;
+        let status = this.props.context.app.status;
 
         let active_camera = null;
         (status.cameras || []).map((c) => {
@@ -675,7 +626,7 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
     }
 
     _render_networking_card() {
-        let status = this.state.status;
+        let status = this.props.context.app.status;
 
         return (
             <Card header="Networking" style={{ marginBottom: 10 }}>
@@ -714,7 +665,7 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
             )
         }
 
-        let status = this.state.status;
+        let status = this.props.context.app.status;
 
         let is_calibrating = false;
 
@@ -780,19 +731,19 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
                 <CardBody>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                         {make_button('Start', is_calibrating, (done) => {
-                            this._execute({ start_wanding_calibration: {} }, done)
+                            this.props.context.execute({ start_wanding_calibration: {} }, done)
                         })}
                         {make_button('Process', !is_calibrating || have_results, (done) => {
-                            this._execute({ process_wanding_calibration: {} }, done)
+                            this.props.context.execute({ process_wanding_calibration: {} }, done)
                         })}
                         {make_button('Refine', !have_valid_results || refining || refined, (done) => {
-                            this._execute({ refine_wanding_calibration: {} }, done)
+                            this.props.context.execute({ refine_wanding_calibration: {} }, done)
                         })}
                         {make_button('Apply', !have_valid_results || refining, (done) => {
-                            this._execute({ apply_wanding_calibration: {} }, done)
+                            this.props.context.execute({ apply_wanding_calibration: {} }, done)
                         })}
                         {make_button('Cancel', !is_calibrating, (done) => {
-                            this._execute({ cancel_wanding_calibration: {} }, done)
+                            this.props.context.execute({ cancel_wanding_calibration: {} }, done)
                         })}
                     </div>
                     <div style={{ marginTop: 10, fontSize: '0.9em' }}>
@@ -806,7 +757,9 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
     }
 
     _wand_geometry_description() {
-        let wand = this.state.status.config.wand || {};
+        let status = this.props.context.app.status;
+
+        let wand = status.config.wand || {};
         if (wand.points && wand.points.length == 4) {
             return 'measured marker positions';
         }
@@ -1009,7 +962,7 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
             )
         }
 
-        let status = this.state.status;
+        let status = this.props.context.app.status;
 
         let is_recording = false;
 
@@ -1040,10 +993,10 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
                 <CardBody>
                     <div style={{ margin: '0 -5px' }}>
                         {make_button('Start', is_recording, (done) => {
-                            this._execute({ start_recording: {} }, done)
+                            this.props.context.execute({ start_recording: {} }, done)
                         })}
                         {make_button('Stop', !is_recording, (done) => {
-                            this._execute({ stop_recording: {} }, done)
+                            this.props.context.execute({ stop_recording: {} }, done)
                         })}
                     </div>
                     {stats}
@@ -1053,10 +1006,7 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
     }
 
     render() {
-        let status = this.state.status;
-        if (!status) {
-            return <div></div>;
-        };
+        let status = this.props.context.app.status;
 
         // TODO: Do this at a higher level across all pages.
         if (status.mode && status.mode.checkerboard_calibration) {
@@ -1079,7 +1029,7 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
                 <span>Controls (all cameras)</span>
 
                 <Button preset="outline-primary" small={true} disabled={this.state.pending_config != null} onClick={(done) => {
-                    this._execute({ reset_camera_settings: true }, done)
+                    this.props.context.execute({ reset_camera_settings: true }, done)
                 }}>
                     Reset to Defaults
                 </Button>
@@ -1127,12 +1077,12 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
                                                 <th>
                                                     <input className="form-check-input" type="checkbox" checked={all_enabled} onChange={() => {
                                                         // TODO: Have a fast timeout and error notice if this fails.
-                                                        this._execute({
+                                                        this.props.context.execute({
                                                             set_camera_enabled: {
                                                                 all_cameras: true,
                                                                 enabled: !all_enabled
                                                             }
-                                                        }, () => { });
+                                                        });
                                                     }} />
                                                 </th>
                                                 <th>Id</th>

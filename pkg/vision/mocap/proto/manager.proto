@@ -125,7 +125,7 @@ message AuxRpcServerConfig {
 
     // If true, the RPC server will attempt (once) to start when the
     // application first opens.
-    bool autostart = 2;
+    optional bool autostart = 2;
 }
 
 message AuxRpcServerStatus {
@@ -321,6 +321,10 @@ message ExecuteRequest {
 
         // Restores the default settings of all cameras (except for the frame rate).
         bool reset_camera_settings = 26;
+
+        // This is for doing arbitrary mutations of the ManagerConfig.
+        // Mainly for configuring miscellaneous settings in the UI. 
+        PatchConfigCommand patch_config = 27;
     }
 }
 
@@ -335,6 +339,10 @@ message SetCameraEnable {
     bool all_cameras = 2;
 
     bool enabled = 3;
+}
+
+message PatchConfigCommand {
+    MocapManagerConfig config = 1;
 }
 
 message ExecuteResponse {

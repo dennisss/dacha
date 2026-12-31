@@ -1,5 +1,4 @@
 import React from "react";
-import { PageContext } from "pkg/web/lib/page";
 import { Title } from "pkg/web/lib/title";
 import { Navbar, NAVBAR_HEIGHT } from "./navbar";
 import { MocapWorldViewer } from "./world_viewer";
@@ -10,15 +9,15 @@ import { round_nested_digits } from "pkg/web/lib/formatting";
 import { Setting } from "pkg/web/lib/settings";
 import { PropertiesTable } from "pkg/cnc/monitor/js/properties_table";
 import { DARK_MODE } from "pkg/web/lib/dark";
+import { MocapPageContext } from "./context";
 
 // TODO: Continously fetch the manager status across all pages.
 
 export interface WorldPageProps {
-    context: PageContext,
+    context: MocapPageContext,
 }
 
 interface WorldPageState {
-    status: any,
     points: any,
 }
 
@@ -68,7 +67,6 @@ const CONTROLS = [
 export class WorldPage extends React.Component<WorldPageProps, WorldPageState> {
 
     state = {
-        status: null,
         points: null,
         selected_ids: [],
         menu_open: true,
@@ -93,7 +91,9 @@ export class WorldPage extends React.Component<WorldPageProps, WorldPageState> {
             this.setState({ selected_ids: ids })
         };
 
-        this._get_status();
+        // Initial render with cameras.
+        this._update_viewer();
+
         this._read_points();
     }
 
@@ -101,43 +101,8 @@ export class WorldPage extends React.Component<WorldPageProps, WorldPageState> {
         this._viewer.stop();
     }
 
-
-    _get_status = async () => {
-        if (this.props.context.channel.aborted()) {
-            return;
-        }
-
-        try {
-            await this._get_status_once();
-        } catch (e) {
-            console.error(e);
-        }
-
-        setTimeout(this._get_status, 2000);
-    }
-
-    async _get_status_once() {
-        let res = await this.props.context.channel.call('mocap.Manager', 'Status', {});
-        if (!res.status.ok()) {
-            throw res.status.toString();
-        }
-
-        this.setState({ status: res.responses[0] }, () => this._update_viewer());
-    }
-
-    _execute = async (req, done) => {
-
-        try {
-            let res = await this.props.context.channel.call('mocap.Manager', 'Execute', req);
-            if (!res.status.ok()) {
-                throw res.status.toString();
-            }
-
-            await this._get_status_once();
-
-        } finally {
-            done()
-        }
+    componentDidUpdate(prevProps: Readonly<WorldPageProps>, prevState: Readonly<WorldPageState>, snapshot?: any): void {
+        this._update_viewer();
     }
 
     _read_points = async () => {
@@ -161,10 +126,7 @@ export class WorldPage extends React.Component<WorldPageProps, WorldPageState> {
     }
 
     _update_viewer() {
-
-        if (!this.state.status || !this.state.points) {
-            return;
-        }
+        let status = this.props.context.app.status;
 
         let points = [];
         if (this.state.points) {
@@ -173,11 +135,11 @@ export class WorldPage extends React.Component<WorldPageProps, WorldPageState> {
 
         let cameras_data = [];
 
-        (this.state.status.cameras || []).map((cam) => {
+        (status.cameras || []).map((cam) => {
             // TODO: Exclude 
 
             let config = {};
-            (this.state.status.config.per_camera || []).map((c) => {
+            (status.config.per_camera || []).map((c) => {
                 if (c.camera_id == cam.id) {
                     config = c;
                 }
@@ -196,7 +158,7 @@ export class WorldPage extends React.Component<WorldPageProps, WorldPageState> {
 
         let rigid_data = [];
 
-        (this.state.status.config.rigid_body_tracker.bodies || []).map((body) => {
+        (this.state.points ? (status.config.rigid_body_tracker.bodies || []) : []).map((body) => {
             let body_state = {};
             (this.state.points.rigid_bodies || []).map((s) => {
                 if (s.id == body.id) {
@@ -219,7 +181,7 @@ export class WorldPage extends React.Component<WorldPageProps, WorldPageState> {
 
         let skeletons_data = [];
 
-        (this.state.status.config.skeleton_tracker.skeletons || []).map((config) => {
+        (this.state.points ? (status.config.skeleton_tracker.skeletons || []) : []).map((config) => {
             let state = null;
             (this.state.points.skeletons || []).map((s) => {
                 if (s.id == config.id) {
@@ -256,7 +218,8 @@ export class WorldPage extends React.Component<WorldPageProps, WorldPageState> {
     }
 
     _define_rigid_body = async (done) => {
-        let config = this.state.status.config;
+        let status = this.props.context.app.status;
+        let config = status.config;
 
         try {
             let id = 1;
@@ -274,7 +237,7 @@ export class WorldPage extends React.Component<WorldPageProps, WorldPageState> {
 
             points = center_points(points);
 
-            await this._execute({ configure_rigid_body: { id, points } }, () => { })
+            await this.props.context.execute({ configure_rigid_body: { id, points } })
 
         } catch (e) {
             console.error(e);
@@ -285,7 +248,7 @@ export class WorldPage extends React.Component<WorldPageProps, WorldPageState> {
     }
 
     _delete_rigid_body = (id, done) => {
-        this._execute({ delete_rigid_body: id }, done)
+        this.props.context.execute({ delete_rigid_body: id }, done)
     }
 
     _render_controls() {
@@ -340,7 +303,7 @@ export class WorldPage extends React.Component<WorldPageProps, WorldPageState> {
                         {this._render_skeleton_list()}
                         <CardBody>
                             <Button onClick={(done) => {
-                                this._execute({ create_skeleton: {} }, done)
+                                this.props.context.execute({ create_skeleton: {} }, done)
                             }} preset="outline-primary">
                                 Create Skeleton
                             </Button>
@@ -349,7 +312,7 @@ export class WorldPage extends React.Component<WorldPageProps, WorldPageState> {
 
                     <Card header="Calibration" style={{ marginBottom: 10 }}>
                         <CardBody>
-                            <Button onClick={(done) => this._execute({ set_origin: {} }, done)} preset="outline-primary">
+                            <Button onClick={(done) => this.props.context.execute({ set_origin: {} }, done)} preset="outline-primary">
                                 Set Origin
                             </Button>
                         </CardBody>
@@ -362,13 +325,13 @@ export class WorldPage extends React.Component<WorldPageProps, WorldPageState> {
     }
 
     _render_rigid_body_list() {
+        let status = this.props.context.app.status;
 
-
-        if (!this.state.status || !this.state.points) {
+        if (!this.state.points) {
             return <div></div>;
         }
 
-        let config = this.state.status.config;
+        let config = status.config;
         let res = this.state.points;
 
         // TODO: Clicking on a body or selecting one of the points in it should highlight it.
@@ -419,7 +382,7 @@ export class WorldPage extends React.Component<WorldPageProps, WorldPageState> {
     }
 
     _render_skeleton_list() {
-        if (!this.state.status || !this.state.points) {
+        if (!this.state.points) {
             return <div></div>;
         }
 
@@ -451,7 +414,7 @@ export class WorldPage extends React.Component<WorldPageProps, WorldPageState> {
                                     <td style={{ width: 1 }}>
                                         <Button preset={DARK_MODE.get() ? 'outline-light' : "outline-dark"} active={searching}
                                             onClick={(done) => {
-                                                this._execute({ set_skeleton_searching: { id: skel.id, searching: !searching } }, done)
+                                                this.props.context.execute({ set_skeleton_searching: { id: skel.id, searching: !searching } }, done)
                                             }} style={{ lineHeight: 1 }}
                                         >
                                             <span className="material-symbols-outlined">search</span>
@@ -459,7 +422,7 @@ export class WorldPage extends React.Component<WorldPageProps, WorldPageState> {
                                     </td>
                                     <td style={{ width: 1 }}>
                                         <Button preset={DARK_MODE.get() ? 'outline-light' : "outline-dark"} onClick={(done) => {
-                                            this._execute({ delete_skeleton: { id: skel.id } }, done)
+                                            this.props.context.execute({ delete_skeleton: { id: skel.id } }, done)
                                         }} style={{ lineHeight: 1 }}>
                                             <span className="material-symbols-outlined">delete</span>
                                         </Button>

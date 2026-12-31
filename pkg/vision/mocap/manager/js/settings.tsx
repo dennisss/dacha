@@ -1,20 +1,16 @@
 import React from "react";
-import { PageContext } from "pkg/web/lib/page";
 import { Title } from "pkg/web/lib/title";
 import { Navbar, NAVBAR_HEIGHT } from "./navbar";
-import { MocapWorldViewer } from "./world_viewer";
 import { Card, CardBody } from "pkg/cnc/monitor/js/card";
 import { Button } from "pkg/web/lib/button";
-import { center_points } from "./utils";
 import { round_nested_digits } from "pkg/web/lib/formatting";
-import { Setting } from "pkg/web/lib/settings";
+import { MocapPageContext } from "./context";
 import { PropertiesTable } from "pkg/cnc/monitor/js/properties_table";
-import { DARK_MODE } from "pkg/web/lib/dark";
 
 // TODO: Continously fetch the manager status across all pages.
 
 export interface SettingsPageProps {
-    context: PageContext,
+    context: MocapPageContext,
 }
 
 interface SettingsPageState {
@@ -32,64 +28,6 @@ export class SettingsPage extends React.Component<SettingsPageProps, SettingsPag
         super(props);
     }
 
-    componentDidMount(): void {
-        this._get_status();
-    }
-
-    _get_status = async () => {
-        if (this.props.context.channel.aborted()) {
-            return;
-        }
-
-        try {
-            await this._get_status_once();
-        } catch (e) {
-            console.error(e);
-        }
-
-        setTimeout(this._get_status, 2000);
-    }
-
-    async _get_status_once() {
-        let res = await this.props.context.channel.call('mocap.Manager', 'Status', {});
-        if (!res.status.ok()) {
-            throw res.status.toString();
-        }
-
-        this.setState({ status: res.responses[0] });
-    }
-
-    _execute = async (req, done) => {
-
-        try {
-            let res = await this.props.context.channel.call('mocap.Manager', 'Execute', req);
-            if (!res.status.ok()) {
-                throw res.status.toString();
-            }
-
-            await this._get_status_once();
-
-        } finally {
-            done()
-        }
-    }
-
-
-    /*
-    UI Settings
-        - Dark Mode
-
-    Network Interface
-
-    RPC Server
-        - TCP Port
-        - Autostart
-        - Status:
-        - Start|Stop
-
-    Verbose Settings
-    */
-
     _render_rpc_card() {
         // TODO: Must also show the config.
 
@@ -97,22 +35,52 @@ export class SettingsPage extends React.Component<SettingsPageProps, SettingsPag
             return <Button preset="outline-primary" onClick={onClick} style={{ marginRight: 10 }} disabled={disabled}>{name}</Button>
         };
 
-        let status = this.state.status.aux_rpc_server;
+
+        let config = this.props.context.app.status.config.aux_rpc_server;
+        let status = this.props.context.app.status.aux_rpc_server;
+
+        let settings = [
+            {
+                name: 'Autostart',
+                value: (
+                    <input className="form-check-input" type="checkbox" checked={config.autostart || false} onChange={(e) => {
+                        let v = e.target.checked;
+                        this.props.context.app.patch_config({ aux_rpc_server: { autostart: v } });
+                    }} />
+                )
+            },
+            {
+                name: 'Port',
+                value: (
+                    <input className="form-control" type="number" min={1000} max={60000} style={{ width: 200 }} value={config.port} onChange={(e) => {
+                        this.props.context.app.patch_config({ aux_rpc_server: { port: e.target.value * 1 } });
+                    }} />
+                )
+            },
+        ]
 
         return (
             <Card header="RPC Server" style={{ marginBottom: 10 }}>
                 <CardBody>
-                    {make_button('Start', (done) => this._execute({ start_aux_rpc_server: true }, done), status.running)}
-                    {make_button('Stop', (done) => this._execute({ stop_aux_rpc_server: true }, done), !status.running)}
+                    <div style={{ marginBottom: 20 }}>
+                        {make_button('Start', (done) => this.props.context.execute({ start_aux_rpc_server: true }, done), status.running)}
+                        {make_button('Stop', (done) => this.props.context.execute({ stop_aux_rpc_server: true }, done), !status.running)}
+                    </div>
+
+                    <div style={{ marginBottom: 20 }}>
+                        <b>Status</b>
+                        {this._render_object_table(status)}
+                    </div>
+
+                    <div>
+                        <b>Settings</b>
+
+                        <PropertiesTable style={{ verticalAlign: 'baseline' }} properties={settings} />
+
+                    </div>
+
                 </CardBody>
-                <div>
-                    {this._render_object_table(this.state.status.aux_rpc_server)}
-                </div>
-
-
-
             </Card>
-
         );
     }
 
@@ -137,11 +105,6 @@ export class SettingsPage extends React.Component<SettingsPageProps, SettingsPag
     }
 
     render() {
-
-        if (!this.state.status) {
-            return <div></div>;
-        }
-
         // TODO: Make the body 'position: fixed' (probably just have this always happen).
 
         return (

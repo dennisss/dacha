@@ -4,7 +4,7 @@ This page aims to describe what all the code that runs on the individual trackin
 
 ## Linux Kernel
 
-Without the Linux kernel, we depend on the following components:
+Within the Linux kernel, we depend on the following components:
 
 - Raspberry Pi CFE driver
     - `drivers/media/platform/raspberrypi/rp1_cfe/cfe.c`

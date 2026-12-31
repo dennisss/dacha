@@ -26,8 +26,7 @@ pub struct ManagerConfigContainer {
 impl ManagerConfigContainer {
     pub fn create(base: &MocapManagerConfig) -> Result<Self> {
 
-        crate::wand::wand_reference_points(base.wand())
-            .map_err(|e| format_err!("Invalid wand config: {}", e))?;
+        Self::validate_config(base)?;
 
         let mut merged = base.clone();
 
@@ -52,6 +51,15 @@ impl ManagerConfigContainer {
 
         Ok(inst)
     }
+
+    // Validate that the given configuration is ok.
+    fn validate_config(config: &MocapManagerConfig) -> Result<()> {
+        crate::wand::wand_reference_points(config.wand())
+            .map_err(|e| format_err!("Invalid wand config: {}", e))?;
+
+        Ok(())
+    }
+
 
     // Re-computes the camera_intrinsics/camera_extrinsics maps.
     fn extract_camera_params(&mut self) {
@@ -118,25 +126,46 @@ impl ManagerConfigContainer {
 
         self.revision += 1;
 
+        let (next_merged, next_diff) = self.merge_from_inner(other);
+
+        Self::validate_config(&next_merged)?;
+
+        self.merged = next_merged;
+        self.diff = next_diff;
+
+        self.extract_camera_params();
+
+        Ok(())
+    }
+
+    /// Does not have 'self' so not allowed to mutate anything since it hasn't been validated yet.
+    fn merge_from_inner(&self, other: &MocapManagerConfig) -> (MocapManagerConfig, MocapManagerConfig) {
+        let mut other = other.clone();
+        
+        let mut merged = self.merged.clone();
+        let mut diff = self.diff.clone();
+
         // Camera data merging.
         for new_cam in other.per_camera() {
             // TODO: Check non-zero camera id.
 
-            let merged_cam = Self::existing_or_new_camera_entry(&mut self.merged, new_cam.camera_id());
+            let merged_cam = Self::existing_or_new_camera_entry(&mut merged, new_cam.camera_id());
             Self::merge_camera_entries(merged_cam, new_cam);
 
-            let diff_cam = Self::existing_or_new_camera_entry(&mut self.diff, new_cam.camera_id());
+            let diff_cam = Self::existing_or_new_camera_entry(&mut diff, new_cam.camera_id());
             Self::merge_camera_entries(diff_cam, new_cam);
         }
+        other.clear_per_camera();
 
         if other.has_rigid_body_tracker() {
             // Clear so that the new diff can introduce deletions.
-            self.merged.rigid_body_tracker_mut().clear_bodies();
-            self.diff.rigid_body_tracker_mut().clear_bodies();
+            merged.rigid_body_tracker_mut().clear_bodies();
+            diff.rigid_body_tracker_mut().clear_bodies();
             
-            self.merged.rigid_body_tracker_mut().merge_from(other.rigid_body_tracker());
-            self.diff.rigid_body_tracker_mut().merge_from(other.rigid_body_tracker());
+            merged.rigid_body_tracker_mut().merge_from(other.rigid_body_tracker());
+            diff.rigid_body_tracker_mut().merge_from(other.rigid_body_tracker());
         }
+        other.clear_rigid_body_tracker();
 
         if other.has_wand() {
             // Measured wand points are replaced as a whole.
@@ -144,30 +173,45 @@ impl ManagerConfigContainer {
             // NOTE: These are intentionally not added to the diff so they are only
             // used until the app restarts (so that users decide again whether to
             // refine the wand on each new calibration session).
-            self.merged.wand_mut().clear_points();
-            self.merged.wand_mut().merge_from(other.wand());
-
-            crate::wand::wand_reference_points(self.merged.wand())
-                .map_err(|e| format_err!("Invalid wand config: {}", e))?;
+            merged.wand_mut().clear_points();
+            merged.wand_mut().merge_from(other.wand());
         }
+        other.clear_wand();
 
         if other.has_skeleton_tracker() {
-            self.merged.skeleton_tracker_mut().clear_skeletons();
-            self.diff.skeleton_tracker_mut().clear_skeletons();
+            merged.skeleton_tracker_mut().clear_skeletons();
+            diff.skeleton_tracker_mut().clear_skeletons();
 
-            self.merged.skeleton_tracker_mut().merge_from(other.skeleton_tracker());
-            self.diff.skeleton_tracker_mut().merge_from(other.skeleton_tracker());
+            merged.skeleton_tracker_mut().merge_from(other.skeleton_tracker());
+            diff.skeleton_tracker_mut().merge_from(other.skeleton_tracker());
         }
+        other.clear_skeleton_tracker();
 
         if other.has_initial_camera_config() {
-            self.set_camera_settings(other.initial_camera_config());
+            Self::merge_camera_settings(merged.initial_camera_config_mut(), other.initial_camera_config());
+            Self::merge_camera_settings(diff.initial_camera_config_mut(), other.initial_camera_config());
+        }
+        other.clear_initial_camera_config();
+
+        // Merging all other basic fields.
+        merged.merge_from(&other);
+        diff.merge_from(&other);
+
+        (merged, diff)
+    }
+
+    fn merge_camera_settings(
+        base: &mut MocapCameraConfigureRequest,
+        settings: &MocapCameraConfigureRequest
+    ) {
+        let mut settings = settings.clone();
+        settings.clear_frame_rate();
+
+        if settings.has_camera_controls() {
+            base.clear_camera_controls();
         }
 
-        // TODO: Regular proto merge for the rest of the stuff.
-
-        self.extract_camera_params();
-
-        Ok(())
+        base.merge_from(&settings);
     }
 
     /// Changes the settings which all cameras use after the next restart of the app.
@@ -179,13 +223,8 @@ impl ManagerConfigContainer {
     pub fn set_camera_settings(&mut self, settings: &MocapCameraConfigureRequest) -> bool {
         let old = self.merged.initial_camera_config().clone();
 
-        // These are not merged as a zero (e.g. strobe turned off) is also a valid setting.
         for config in [&mut self.merged, &mut self.diff] {
-            let c = config.initial_camera_config_mut();
-            c.set_exposure_micros(settings.exposure_micros());
-            c.set_pixel_threshold(settings.pixel_threshold());
-            c.set_strobe_power(settings.strobe_power());
-            c.set_camera_controls(settings.camera_controls().clone());
+            Self::merge_camera_settings(config.initial_camera_config_mut(), settings);
         }
 
         &old != self.merged.initial_camera_config()
@@ -245,6 +284,7 @@ mod tests {
         let mut config = ManagerConfigContainer::create(&base)?;
 
         let mut settings = MocapCameraConfigureRequest::default();
+        settings.set_strobe_power(0.0);
         settings.set_exposure_micros(100u32);
         assert!(config.set_camera_settings(&settings));
         assert!(!config.set_camera_settings(&settings));
