@@ -365,6 +365,9 @@ message StartRecordingCommand {
     bool record_2d = 1;
 
     bool record_3d = 2;
+
+    // Where on the computer running the mocap manager to write the log to.
+    string output_path = 3;
 }
 
 message StopRecordingCommand {
@@ -374,7 +377,11 @@ message StopRecordingCommand {
 message RecordingState {
     double elapsed_seconds = 1;
 
-    bool error = 2;
+    string error = 4;
+
+    string output_path = 3;
+
+    reserved 2;
 }
 
 // TODO: Get rid of this.

@@ -992,8 +992,20 @@ export class CamerasPage extends React.Component<CamerasPageProps, CamerasPageSt
             <Card header="Data Recording" style={{ marginBottom: 10 }}>
                 <CardBody>
                     <div style={{ margin: '0 -5px' }}>
-                        {make_button('Start', is_recording, (done) => {
-                            this.props.context.execute({ start_recording: {} }, done)
+                        {make_button('Start', is_recording, async (done) => {
+                            let output_path = await this.props.context.app.ui_message.open_file_dialog({
+                                title: "Save mocap log",
+                                default_name: "data.log",
+                                filters: [{ name: "Log files", extensions: ["log"] }],
+                                saving: true,
+                            });
+
+                            if (!output_path) {
+                                done();
+                                return;
+                            }
+
+                            this.props.context.execute({ start_recording: { output_path } }, done)
                         })}
                         {make_button('Stop', !is_recording, (done) => {
                             this.props.context.execute({ stop_recording: {} }, done)

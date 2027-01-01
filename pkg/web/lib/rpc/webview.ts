@@ -1,6 +1,6 @@
 import { StreamingResponseState, Status } from "pkg/web/lib/rpc";
 import { ChannelMessageBased } from "./message";
-import { post_message_webview } from "../webview";
+import { configure_message_handler_webview, post_message_webview } from "../webview";
 
 let INSTANCE = null;
 
@@ -17,13 +17,8 @@ export class ChannelWebView {
     _base: ChannelMessageBased;
 
     constructor() {
-        if (window.__on_message) {
-            throw new Error('Duplicate channels being created');
-        }
-
         this._base = new ChannelMessageBased(post_message_webview);
-
-        window.__on_message = this._base.handle_message;
+        configure_message_handler_webview(this._base.handle_message);
     }
 
     call_streaming(

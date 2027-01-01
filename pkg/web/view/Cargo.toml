@@ -6,6 +6,8 @@ edition = "2021"
 [dependencies]
 base_error = { path = "../../base/error" }
 common = { path = "../../common" }
+macros = { path = "../../macros" }
+reflection = { path = "../../reflection" }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 webview2-com = "0.33"
@@ -19,6 +21,7 @@ windows = { version = "0.58", features = [
     "Win32_UI_Controls",
     "Win32_System_Ole",
     "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
     "Win32_Graphics_Dwm",
     "Win32_UI_Input_KeyboardAndMouse",
 ] }

@@ -1,6 +1,7 @@
 import { NotificationStore, Notification } from "pkg/web/lib/notifications";
 import { Channel } from "pkg/web/lib/rpc";
 import { merge } from "pkg/web/lib/utils";
+import { UiMessageChannel } from "./ui_message";
 
 export class MocapPageContext {
 
@@ -50,6 +51,8 @@ export class MocapPageContext {
 export class MocapAppContext {
 
     channel: Channel;
+
+    ui_message: UiMessageChannel = new UiMessageChannel();
 
     // MocapManagerStatus
     status: any;

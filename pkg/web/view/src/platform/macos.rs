@@ -97,40 +97,42 @@ impl WebViewProxy {
         Ok(())
     }
 
-    pub fn open_file_dialog(&self, title: &str) -> Result<Option<String>> {
+    pub fn open_file_dialog(&self, options: &crate::FileDialogOptions) -> Result<Option<String>> {
         unsafe {
             let mtm = MainThreadMarker::new_unchecked();
-            let panel = NSOpenPanel::openPanel(mtm);
-            let title_ns = NSString::from_str(title);
-            panel.setTitle(Some(&title_ns));
-            panel.setCanChooseFiles(true);
-            panel.setCanChooseDirectories(false);
-            panel.setAllowsMultipleSelection(false);
-            if panel.runModal() == 1 { // NSModalResponseOK is 1
-                if let Some(url) = panel.URL() {
-                    if let Some(path) = url.path() {
-                        return Ok(Some(path.to_string()));
+            if options.saving {
+                let panel = NSSavePanel::savePanel(mtm);
+                if let Some(ref title) = options.title {
+                    let title_ns = NSString::from_str(title);
+                    panel.setTitle(Some(&title_ns));
+                }
+                if let Some(ref name) = options.default_name {
+                    let name_ns = NSString::from_str(name);
+                    panel.setNameFieldStringValue(&name_ns);
+                }
+                apply_file_filters(&panel, &options.filters, true);
+                if panel.runModal() == 1 { // NSModalResponseOK is 1
+                    if let Some(url) = panel.URL() {
+                        if let Some(path) = url.path() {
+                            return Ok(Some(path.to_string()));
+                        }
                     }
                 }
-            }
-            Ok(None)
-        }
-    }
-
-    pub fn save_file_dialog(&self, title: &str, default_name: Option<&str>) -> Result<Option<String>> {
-        unsafe {
-            let mtm = MainThreadMarker::new_unchecked();
-            let panel = NSSavePanel::savePanel(mtm);
-            let title_ns = NSString::from_str(title);
-            panel.setTitle(Some(&title_ns));
-            if let Some(name) = default_name {
-                let name_ns = NSString::from_str(name);
-                panel.setNameFieldStringValue(&name_ns);
-            }
-            if panel.runModal() == 1 { // NSModalResponseOK is 1
-                if let Some(url) = panel.URL() {
-                    if let Some(path) = url.path() {
-                        return Ok(Some(path.to_string()));
+            } else {
+                let panel = NSOpenPanel::openPanel(mtm);
+                if let Some(ref title) = options.title {
+                    let title_ns = NSString::from_str(title);
+                    panel.setTitle(Some(&title_ns));
+                }
+                panel.setCanChooseFiles(true);
+                panel.setCanChooseDirectories(false);
+                panel.setAllowsMultipleSelection(false);
+                apply_file_filters(&panel, &options.filters, false);
+                if panel.runModal() == 1 { // NSModalResponseOK is 1
+                    if let Some(url) = panel.URL() {
+                        if let Some(path) = url.path() {
+                            return Ok(Some(path.to_string()));
+                        }
                     }
                 }
             }
@@ -185,6 +187,33 @@ impl WebViewProxy {
             }
         }
         Ok(())
+    }
+}
+
+unsafe fn apply_file_filters(panel: &NSSavePanel, filters: &[crate::FileFilter], is_save: bool) {
+    let mut exts: Vec<&str> = Vec::new();
+    let mut allow_any = false;
+    for filter in filters {
+        for ext in &filter.extensions {
+            let clean = ext.trim_start_matches('.');
+            if clean == "*" {
+                allow_any = true;
+            } else if !clean.is_empty() {
+                exts.push(clean);
+            }
+        }
+    }
+
+    if !exts.is_empty() && (!allow_any || is_save) {
+        let array: Retained<objc2::runtime::AnyObject> = msg_send_id![objc2::class!(NSMutableArray), array];
+        for ext in exts {
+            let s = NSString::from_str(ext);
+            let _: () = msg_send![&array, addObject: &*s];
+        }
+        let _: () = msg_send![panel, setAllowedFileTypes: &*array];
+        if allow_any && is_save {
+            let _: () = msg_send![panel, setAllowsOtherFileTypes: true];
+        }
     }
 }
 

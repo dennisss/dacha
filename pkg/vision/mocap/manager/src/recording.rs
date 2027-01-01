@@ -23,32 +23,40 @@ pub struct RecordingMode {
     task: ChildTask
 }
 
-#[derive(Default)]
 struct Shared {
+    start_time: Instant,
+    cmd: StartRecordingCommand,
     state: SyncMutex<State>,
 }
 
-#[derive(Default)]
 struct State {
     stopping: bool,
-    result: Option<Result<(), ()>>
+    result: Option<Result<(), String>>,
+    last_time: Instant,
 }
 
 impl RecordingMode {
 
     // TODO: Ideally subscribe later after everything is ready for logging.
     pub fn create(
-        data_dir: &LocalPath,
+        cmd: &StartRecordingCommand,
         initial_status: MocapManagerStatus,
         blobs_subscriber: BroadcastChannelSubscriber<Arc<ReadBlobsResponse>>,
         points_subscriber: BroadcastChannelSubscriber<Arc<ReadTrackedPointsResponse>>
     ) -> Result<Self> {
-
-        let shared = Arc::<Shared>::default();
+        let now = Instant::now();
+        let shared = Arc::new(Shared {
+            start_time: now,
+            cmd: cmd.clone(),
+            state: SyncMutex::new(State {
+                stopping: false,
+                result: None,
+                last_time: now
+            })
+        });
 
         let task = ChildTask::spawn(Self::background_thread(
             shared.clone(),
-            data_dir.to_owned(),
             initial_status,
             blobs_subscriber,
             points_subscriber
@@ -63,15 +71,17 @@ impl RecordingMode {
     pub fn to_proto(&self) -> RecordingState {
         let mut proto = RecordingState::default();
 
+        proto.set_output_path(self.shared.cmd.output_path());
+
         self.shared.state.apply(|state| {
-            // TODO: elapsed_time
+            proto.set_elapsed_seconds((state.last_time - self.shared.start_time).as_secs_f64());
 
             match &state.result {
-                Some(Ok(solution)) => {
+                Some(Ok(())) => {
                     
                 }
-                Some(Err(())) => {
-                    proto.set_error(true);
+                Some(Err(s)) => {
+                    proto.set_error(s.clone());
                 }
                 None => {}
             }
@@ -105,23 +115,21 @@ impl RecordingMode {
 
     async fn background_thread(
         shared: Arc<Shared>,
-        data_dir: LocalPathBuf,
         initial_status: MocapManagerStatus,
         blobs_subscriber: BroadcastChannelSubscriber<Arc<ReadBlobsResponse>>,
         points_subscriber: BroadcastChannelSubscriber<Arc<ReadTrackedPointsResponse>>
     ) {
         let r = Self::background_thread_inner(
             &shared,
-            data_dir,
             initial_status,
             blobs_subscriber,
             points_subscriber
         ).await;
 
         if let Err(e) = r {
-            eprintln!("Recording failed: {}", e);
             shared.state.apply(|state| {
-                state.result = Some(Err(()));
+                state.result = Some(Err(e.to_string()));
+                state.last_time = Instant::now();
             }).unwrap();
         }
     }
@@ -129,22 +137,16 @@ impl RecordingMode {
     // TODO: Read both subscribers.
     async fn background_thread_inner(
         shared: &Shared,
-        data_dir: LocalPathBuf,
         initial_status: MocapManagerStatus,
         mut blobs_subscriber: BroadcastChannelSubscriber<Arc<ReadBlobsResponse>>,
         mut points_subscriber: BroadcastChannelSubscriber<Arc<ReadTrackedPointsResponse>>
     ) -> Result<()> {
-        let run_id = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_micros() as u64;
-
-        let log_dir = data_dir.join("recording");
-        file::create_dir_all(&log_dir).await?;
+        let output_path = LocalPath::new(shared.cmd.output_path());
 
         let mut log_writer = RecordWriter::create_new(
-            log_dir.join(format!("{}.log", run_id))
-        ).await?;
+            output_path
+        ).await
+        .map_err(|e| format_err!("Failed to create new log at {}: {}", output_path.display(), e))?;
 
         {
             let mut entry = MocapLogEntry::default();
@@ -159,7 +161,10 @@ impl RecordingMode {
                 points_subscriber.wait()
             );
 
-            let stopping = shared.state.apply(|state| state.stopping)?;
+            let stopping = shared.state.apply(|state| {
+                state.last_time = Instant::now();
+                state.stopping
+            })?;
             if stopping {
                 break;
             }
@@ -189,6 +194,7 @@ impl RecordingMode {
 
         shared.state.apply(|state| {
             state.result = Some(Ok(()));
+            state.last_time = Instant::now();
         })?;
 
         Ok(())

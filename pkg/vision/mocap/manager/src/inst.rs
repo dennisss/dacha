@@ -861,12 +861,14 @@ impl MocapManagerInner {
                     match &state.mode {
                         Mode::Running => {}
                         _ => {
-                            return Err(err_msg("Must be idle to start recording"));
+                            return Err(Error::from(rpc::Status::failed_precondition(
+                                "Must be idle to start recording"
+                            )));
                         }
                     }
 
                     let mode = RecordingMode::create(
-                        &self.shared.data_dir,
+                        cmd,
                         initial_status,
                         blobs_subscriber,
                         points_subscriber
@@ -884,7 +886,9 @@ impl MocapManagerInner {
                     match &state.mode {
                         Mode::Recording(m) => Ok(m.finish()),
                         _ => {
-                            Err(err_msg("Must be recording to stop recording"))
+                            Err(Error::from(rpc::Status::failed_precondition(
+                                "Must be recording to stop recording"
+                            )))
                         }
                     }
                 })?;

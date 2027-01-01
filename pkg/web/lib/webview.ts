@@ -1,4 +1,13 @@
 
+
+export function configure_message_handler_webview(handler) {
+    if (window.__on_message) {
+        throw new Error('Duplicate webview message handlers being created');
+    }
+
+    window.__on_message = handler;
+}
+
 export function post_message_webview(msg) {
     let payload = JSON.stringify(msg);
 

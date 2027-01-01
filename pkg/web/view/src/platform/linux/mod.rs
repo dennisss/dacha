@@ -34,63 +34,79 @@ struct Request {
 }
 
 impl LinuxProxyInner {
-    fn run_open_file_dialog(&self, title: &str) -> Result<Option<String>> {
+    fn run_file_dialog(&self, options: &crate::FileDialogOptions) -> Result<Option<String>> {
+        let is_save = options.saving;
         unsafe {
-            let title_c = CString::new(title)?;
-            let window = self.window.load(Ordering::SeqCst);
-            let dialog = gtk_file_chooser_native_new(
-                title_c.as_ptr(),
-                window,
-                0, // GTK_FILE_CHOOSER_ACTION_OPEN
-                ptr::null(),
-                ptr::null(),
-            );
-            if dialog.is_null() {
-                return Err(err_msg("Failed to create GtkFileChooserNative dialog"));
-            }
-            let res = gtk_native_dialog_run(dialog);
-            let result = if res == -3 { // GTK_RESPONSE_ACCEPT
-                let ptr = gtk_file_chooser_get_filename(dialog);
-                if !ptr.is_null() {
-                    let s = CStr::from_ptr(ptr).to_string_lossy().to_string();
-                    g_free(ptr as *mut _);
-                    Ok(Some(s))
-                } else {
-                    Ok(None)
-                }
-            } else {
-                Ok(None)
+            let title_c = match &options.title {
+                Some(t) => Some(CString::new(t.as_str())?),
+                None => None,
             };
-            gtk_native_dialog_destroy(dialog);
-            result
-        }
-    }
-
-    fn run_save_file_dialog(&self, title: &str, default_name: Option<&str>) -> Result<Option<String>> {
-        unsafe {
-            let title_c = CString::new(title)?;
             let window = self.window.load(Ordering::SeqCst);
             let dialog = gtk_file_chooser_native_new(
-                title_c.as_ptr(),
+                title_c.as_ref().map_or(ptr::null(), |c| c.as_ptr()),
                 window,
-                1, // GTK_FILE_CHOOSER_ACTION_SAVE
+                if is_save { 1 } else { 0 }, // 0 = OPEN, 1 = SAVE
                 ptr::null(),
                 ptr::null(),
             );
             if dialog.is_null() {
                 return Err(err_msg("Failed to create GtkFileChooserNative dialog"));
             }
-            if let Some(name) = default_name {
-                if let Ok(name_c) = CString::new(name) {
-                    gtk_file_chooser_set_current_name(dialog, name_c.as_ptr());
+
+            let mut filter_exts: Vec<(*mut c_void, Option<String>)> = Vec::new();
+            for filter in &options.filters {
+                let gtk_filter = gtk_file_filter_new();
+                if gtk_filter.is_null() {
+                    continue;
+                }
+                if let Ok(name_c) = CString::new(filter.name.as_str()) {
+                    gtk_file_filter_set_name(gtk_filter, name_c.as_ptr());
+                }
+                let mut first_ext = None;
+                for ext in &filter.extensions {
+                    let clean = ext.trim_start_matches('.');
+                    let pattern = if clean == "*" {
+                        "*".to_string()
+                    } else {
+                        if first_ext.is_none() && !clean.is_empty() {
+                            first_ext = Some(clean.to_string());
+                        }
+                        format!("*.{}", clean)
+                    };
+                    if let Ok(pat_c) = CString::new(pattern) {
+                        gtk_file_filter_add_pattern(gtk_filter, pat_c.as_ptr());
+                    }
+                }
+                gtk_file_chooser_add_filter(dialog, gtk_filter);
+                filter_exts.push((gtk_filter, first_ext));
+            }
+
+            if is_save {
+                if let Some(ref name) = options.default_name {
+                    if let Ok(name_c) = CString::new(name.as_str()) {
+                        gtk_file_chooser_set_current_name(dialog, name_c.as_ptr());
+                    }
                 }
             }
+
             let res = gtk_native_dialog_run(dialog);
             let result = if res == -3 { // GTK_RESPONSE_ACCEPT
                 let ptr = gtk_file_chooser_get_filename(dialog);
                 if !ptr.is_null() {
-                    let s = CStr::from_ptr(ptr).to_string_lossy().to_string();
+                    let mut s = CStr::from_ptr(ptr).to_string_lossy().to_string();
                     g_free(ptr as *mut _);
+                    if is_save && std::path::Path::new(&s).extension().is_none() {
+                        let active_filter = gtk_file_chooser_get_filter(dialog);
+                        let ext_opt = filter_exts
+                            .iter()
+                            .find(|(f, _)| *f == active_filter)
+                            .and_then(|(_, ext)| ext.as_deref())
+                            .or_else(|| filter_exts.first().and_then(|(_, ext)| ext.as_deref()));
+                        if let Some(ext) = ext_opt {
+                            s.push('.');
+                            s.push_str(ext);
+                        }
+                    }
                     Ok(Some(s))
                 } else {
                     Ok(None)
@@ -209,12 +225,7 @@ enum GuiTask {
         body: Vec<u8>,
     },
     OpenFileDialog {
-        title: String,
-        sender: std::sync::mpsc::Sender<Result<Option<String>>>,
-    },
-    SaveFileDialog {
-        title: String,
-        default_name: Option<String>,
+        options: crate::FileDialogOptions,
         sender: std::sync::mpsc::Sender<Result<Option<String>>>,
     },
     StartDrag,
@@ -269,11 +280,8 @@ extern "C" fn idle_task_cb(data: *mut c_void) -> c_int {
                     // println!("Response sent in {:?}", Instant::now() - req_val.start_time);
                 }
             }
-            GuiTask::OpenFileDialog { title, sender } => {
-                let _ = sender.send(inner.run_open_file_dialog(&title));
-            }
-            GuiTask::SaveFileDialog { title, default_name, sender } => {
-                let _ = sender.send(inner.run_save_file_dialog(&title, default_name.as_deref()));
+            GuiTask::OpenFileDialog { options, sender } => {
+                let _ = sender.send(inner.run_file_dialog(&options));
             }
             GuiTask::StartDrag => {
                 inner.run_start_drag();
@@ -323,35 +331,15 @@ impl WebViewProxy {
         self.post_gui_task(task)
     }
 
-    pub fn open_file_dialog(&self, title: &str) -> Result<Option<String>> {
+    pub fn open_file_dialog(&self, options: &crate::FileDialogOptions) -> Result<Option<String>> {
         if std::thread::current().id() == self.inner.main_thread {
-            self.inner.run_open_file_dialog(title)
+            self.inner.run_file_dialog(options)
         } else {
             let (tx, rx) = std::sync::mpsc::channel();
             let task = Box::new((
                 self.inner.clone(),
                 GuiTask::OpenFileDialog {
-                    title: title.to_string(),
-                    sender: tx,
-                },
-            ));
-            unsafe {
-                g_idle_add(idle_task_cb, Box::into_raw(task) as *mut c_void);
-            }
-            rx.recv()?
-        }
-    }
-
-    pub fn save_file_dialog(&self, title: &str, default_name: Option<&str>) -> Result<Option<String>> {
-        if std::thread::current().id() == self.inner.main_thread {
-            self.inner.run_save_file_dialog(title, default_name)
-        } else {
-            let (tx, rx) = std::sync::mpsc::channel();
-            let task = Box::new((
-                self.inner.clone(),
-                GuiTask::SaveFileDialog {
-                    title: title.to_string(),
-                    default_name: default_name.map(|s| s.to_string()),
+                    options: options.clone(),
                     sender: tx,
                 },
             ));

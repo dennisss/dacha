@@ -92,6 +92,11 @@ pub struct GtkWebkitVtable {
     pub gtk_file_chooser_get_filename: extern "C" fn(*mut c_void) -> *mut c_char,
     pub gtk_file_chooser_set_current_name: extern "C" fn(*mut c_void, *const c_char),
     pub gtk_native_dialog_destroy: extern "C" fn(*mut c_void),
+    pub gtk_file_filter_new: extern "C" fn() -> *mut c_void,
+    pub gtk_file_filter_set_name: extern "C" fn(*mut c_void, *const c_char),
+    pub gtk_file_filter_add_pattern: extern "C" fn(*mut c_void, *const c_char),
+    pub gtk_file_chooser_add_filter: extern "C" fn(*mut c_void, *mut c_void),
+    pub gtk_file_chooser_get_filter: extern "C" fn(*mut c_void) -> *mut c_void,
 }
 
 unsafe impl Send for GtkWebkitVtable {}
@@ -259,6 +264,11 @@ impl GtkWebkitVtable {
             gtk_file_chooser_get_filename: load_sym!(b"gtk_file_chooser_get_filename\0"),
             gtk_file_chooser_set_current_name: load_sym!(b"gtk_file_chooser_set_current_name\0"),
             gtk_native_dialog_destroy: load_sym!(b"gtk_native_dialog_destroy\0"),
+            gtk_file_filter_new: load_sym!(b"gtk_file_filter_new\0"),
+            gtk_file_filter_set_name: load_sym!(b"gtk_file_filter_set_name\0"),
+            gtk_file_filter_add_pattern: load_sym!(b"gtk_file_filter_add_pattern\0"),
+            gtk_file_chooser_add_filter: load_sym!(b"gtk_file_chooser_add_filter\0"),
+            gtk_file_chooser_get_filter: load_sym!(b"gtk_file_chooser_get_filter\0"),
         })
     }
 }
@@ -422,4 +432,14 @@ pub unsafe fn gtk_file_chooser_get_filename(chooser: *mut c_void) -> *mut c_char
 pub unsafe fn gtk_file_chooser_set_current_name(chooser: *mut c_void, name: *const c_char) { (get_vtable().gtk_file_chooser_set_current_name)(chooser, name) }
 #[inline(always)]
 pub unsafe fn gtk_native_dialog_destroy(dialog: *mut c_void) { (get_vtable().gtk_native_dialog_destroy)(dialog) }
+#[inline(always)]
+pub unsafe fn gtk_file_filter_new() -> *mut c_void { (get_vtable().gtk_file_filter_new)() }
+#[inline(always)]
+pub unsafe fn gtk_file_filter_set_name(filter: *mut c_void, name: *const c_char) { (get_vtable().gtk_file_filter_set_name)(filter, name) }
+#[inline(always)]
+pub unsafe fn gtk_file_filter_add_pattern(filter: *mut c_void, pattern: *const c_char) { (get_vtable().gtk_file_filter_add_pattern)(filter, pattern) }
+#[inline(always)]
+pub unsafe fn gtk_file_chooser_add_filter(chooser: *mut c_void, filter: *mut c_void) { (get_vtable().gtk_file_chooser_add_filter)(chooser, filter) }
+#[inline(always)]
+pub unsafe fn gtk_file_chooser_get_filter(chooser: *mut c_void) -> *mut c_void { (get_vtable().gtk_file_chooser_get_filter)(chooser) }
 

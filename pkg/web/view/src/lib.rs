@@ -1,3 +1,9 @@
+#![feature(inherent_associated_types)]
+
+#[macro_use]
+extern crate macros;
+
+
 mod platform;
 
 use std::sync::Arc;
@@ -46,16 +52,10 @@ impl WebViewHandle {
         self.proxy.send_response(request_id, status_code, mime_type, body)
     }
 
-    /// Open a native system file selection modal dialog to pick an existing file.
+    /// Open a native system file dialog (open or save, controlled by `options.saving`).
     /// Returns `Ok(Some(path))` if a file was selected, or `Ok(None)` if cancelled by the user.
-    pub fn open_file_dialog(&self, title: &str) -> Result<Option<String>> {
-        self.proxy.open_file_dialog(title)
-    }
-
-    /// Open a native system save modal dialog to pick a destination file path.
-    /// Returns `Ok(Some(path))` if a location was selected, or `Ok(None)` if cancelled by the user.
-    pub fn save_file_dialog(&self, title: &str, default_name: Option<&str>) -> Result<Option<String>> {
-        self.proxy.save_file_dialog(title, default_name)
+    pub fn open_file_dialog(&self, options: &FileDialogOptions) -> Result<Option<String>> {
+        self.proxy.open_file_dialog(options)
     }
 
     /// Initiate a native OS window drag operation (typically called on `mousedown` on a custom HTML titlebar).
@@ -77,6 +77,26 @@ impl WebViewHandle {
     pub fn close(&self) -> Result<()> {
         self.proxy.close()
     }
+}
+
+#[derive(Clone, Debug, Parseable)]
+pub struct FileFilter {
+    /// Human-readable filter label shown in Windows/Linux dropdowns (e.g. "JSON Files").
+    pub name: String,
+    /// File extensions without leading dots (e.g. `["json"]`, or `["*"]` for all files).
+    pub extensions: Vec<String>,
+}
+
+#[derive(Clone, Debug, Default, Parseable)]
+pub struct FileDialogOptions {
+    /// If `true`, opens a save dialog; if `false` (default), opens a file picker dialog.
+    pub saving: bool,
+    /// Optional dialog title.
+    pub title: Option<String>,
+    /// Optional default file name (used when `saving` is `true`, e.g. "untitled.json").
+    pub default_name: Option<String>,
+    /// Optional file extension filters. If empty, all files are allowed.
+    pub filters: Vec<FileFilter>,
 }
 
 #[derive(Clone)]

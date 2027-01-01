@@ -18,8 +18,9 @@ use windows::Win32::UI::Controls::MARGINS;
 use windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
 use windows::Win32::Graphics::Dwm::{DwmExtendFrameIntoClientArea, DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE};
 use windows::Win32::UI::Shell::{
-    FileOpenDialog, FileSaveDialog, IFileOpenDialog, IFileSaveDialog, SIGDN_FILESYSPATH, SHCreateMemStream
+    FileOpenDialog, FileSaveDialog, IFileDialog, IFileOpenDialog, IFileSaveDialog, SIGDN_FILESYSPATH, SHCreateMemStream
 };
+use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
 use windows::Win32::System::WinRT::EventRegistrationToken;
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use webview2_com::{
@@ -75,12 +76,7 @@ enum GuiTask {
     SendBinary { stream_id: String, data: Vec<u8> },
     SendResponse { request_id: String, status_code: u16, mime_type: String, body: Vec<u8> },
     OpenFileDialog {
-        title: String,
-        sender: std::sync::mpsc::Sender<Result<Option<String>>>,
-    },
-    SaveFileDialog {
-        title: String,
-        default_name: Option<String>,
+        options: crate::FileDialogOptions,
         sender: std::sync::mpsc::Sender<Result<Option<String>>>,
     },
     StartDrag,
@@ -140,35 +136,74 @@ impl WindowsProxyInner {
         eprintln!("Warning: send_binary called for stream '{}', but PostSharedBufferToScript / shared buffer COM interface was unavailable. Dropping binary payload to prevent silent performance degradation.", stream_id);
     }
 
-    fn run_open_file_dialog(&self, title: &str) -> Result<Option<String>> {
-        unsafe {
-            let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)
-                .map_err(|e| format_err!("Failed to create FileOpenDialog: {}", e))?;
-            let title_h = HSTRING::from(title);
-            let _ = dialog.SetTitle(&title_h);
-            let hwnd_ptr = self.hwnd.load(Ordering::SeqCst);
-            if dialog.Show(HWND(hwnd_ptr as *mut _)).is_ok() {
-                if let Ok(item) = dialog.GetResult() {
-                    if let Ok(pwstr) = item.GetDisplayName(SIGDN_FILESYSPATH) {
-                        let path_str = pwstr.to_string().map_err(|e| format_err!("{}", e))?;
-                        return Ok(Some(path_str));
+    fn apply_file_filters(dialog: &IFileDialog, filters: &[crate::FileFilter], is_save: bool) {
+        let mut owned: Vec<(Vec<u16>, Vec<u16>)> = Vec::new();
+        let mut default_ext: Option<String> = None;
+
+        for filter in filters {
+            if filter.extensions.is_empty() {
+                continue;
+            }
+            let mut patterns = Vec::with_capacity(filter.extensions.len());
+            for ext in &filter.extensions {
+                let clean = ext.trim_start_matches('.');
+                if clean == "*" {
+                    patterns.push("*.*".to_string());
+                } else if !clean.is_empty() {
+                    if default_ext.is_none() {
+                        default_ext = Some(clean.to_string());
                     }
+                    patterns.push(format!("*.{}", clean));
                 }
             }
-            Ok(None)
+            if !patterns.is_empty() {
+                owned.push((to_wstring(&filter.name), to_wstring(&patterns.join(";"))));
+            }
+        }
+
+        unsafe {
+            if !owned.is_empty() {
+                let specs: Vec<COMDLG_FILTERSPEC> = owned
+                    .iter()
+                    .map(|(name, spec)| COMDLG_FILTERSPEC {
+                        pszName: PCWSTR::from_raw(name.as_ptr()),
+                        pszSpec: PCWSTR::from_raw(spec.as_ptr()),
+                    })
+                    .collect();
+                let _ = dialog.SetFileTypes(&specs);
+                let _ = dialog.SetFileTypeIndex(1);
+            }
+
+            if is_save {
+                if let Some(ext) = default_ext {
+                    let _ = dialog.SetDefaultExtension(&HSTRING::from(ext.as_str()));
+                }
+            }
         }
     }
 
-    fn run_save_file_dialog(&self, title: &str, default_name: Option<&str>) -> Result<Option<String>> {
+    fn run_file_dialog(&self, options: &crate::FileDialogOptions) -> Result<Option<String>> {
         unsafe {
-            let dialog: IFileSaveDialog = CoCreateInstance(&FileSaveDialog, None, CLSCTX_INPROC_SERVER)
-                .map_err(|e| format_err!("Failed to create FileSaveDialog: {}", e))?;
-            let title_h = HSTRING::from(title);
-            let _ = dialog.SetTitle(&title_h);
-            if let Some(name) = default_name {
-                let name_h = HSTRING::from(name);
-                let _ = dialog.SetFileName(&name_h);
+            let dialog: IFileDialog = if options.saving {
+                let d: IFileSaveDialog = CoCreateInstance(&FileSaveDialog, None, CLSCTX_INPROC_SERVER)
+                    .map_err(|e| format_err!("Failed to create FileSaveDialog: {}", e))?;
+                d.into()
+            } else {
+                let d: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)
+                    .map_err(|e| format_err!("Failed to create FileOpenDialog: {}", e))?;
+                d.into()
+            };
+            if let Some(ref title) = options.title {
+                let title_h = HSTRING::from(title.as_str());
+                let _ = dialog.SetTitle(&title_h);
             }
+            if options.saving {
+                if let Some(ref name) = options.default_name {
+                    let name_h = HSTRING::from(name.as_str());
+                    let _ = dialog.SetFileName(&name_h);
+                }
+            }
+            Self::apply_file_filters(&dialog, &options.filters, options.saving);
             let hwnd_ptr = self.hwnd.load(Ordering::SeqCst);
             if dialog.Show(HWND(hwnd_ptr as *mut _)).is_ok() {
                 if let Ok(item) = dialog.GetResult() {
@@ -256,9 +291,9 @@ impl WebViewProxy {
         Ok(())
     }
 
-    pub fn open_file_dialog(&self, title: &str) -> Result<Option<String>> {
+    pub fn open_file_dialog(&self, options: &crate::FileDialogOptions) -> Result<Option<String>> {
         if std::thread::current().id() == self.inner.main_thread {
-            self.inner.run_open_file_dialog(title)
+            self.inner.run_file_dialog(options)
         } else {
             let hwnd = self.inner.hwnd.load(Ordering::SeqCst);
             if hwnd.is_null() {
@@ -268,31 +303,7 @@ impl WebViewProxy {
             let task = Box::new((
                 self.inner.clone(),
                 GuiTask::OpenFileDialog {
-                    title: title.to_string(),
-                    sender: tx,
-                },
-            ));
-            unsafe {
-                let _ = PostMessageW(HWND(hwnd as *mut _), WM_WEBVIEW_TASK, WPARAM(Box::into_raw(task) as _), LPARAM(0));
-            }
-            rx.recv()?
-        }
-    }
-
-    pub fn save_file_dialog(&self, title: &str, default_name: Option<&str>) -> Result<Option<String>> {
-        if std::thread::current().id() == self.inner.main_thread {
-            self.inner.run_save_file_dialog(title, default_name)
-        } else {
-            let hwnd = self.inner.hwnd.load(Ordering::SeqCst);
-            if hwnd.is_null() {
-                return Err(err_msg("Window handle is null; cannot save file dialog"));
-            }
-            let (tx, rx) = std::sync::mpsc::channel();
-            let task = Box::new((
-                self.inner.clone(),
-                GuiTask::SaveFileDialog {
-                    title: title.to_string(),
-                    default_name: default_name.map(|s| s.to_string()),
+                    options: options.clone(),
                     sender: tx,
                 },
             ));
@@ -376,11 +387,8 @@ extern "system" fn window_proc(
                         GuiTask::SendResponse { request_id, status_code, mime_type, body } => {
                             inner.handle_send_response(&request_id, status_code, &mime_type, &body);
                         }
-                        GuiTask::OpenFileDialog { title, sender } => {
-                            let _ = sender.send(inner.run_open_file_dialog(&title));
-                        }
-                        GuiTask::SaveFileDialog { title, default_name, sender } => {
-                            let _ = sender.send(inner.run_save_file_dialog(&title, default_name.as_deref()));
+                        GuiTask::OpenFileDialog { options, sender } => {
+                            let _ = sender.send(inner.run_file_dialog(&options));
                         }
                         GuiTask::StartDrag => {
                             let _ = ReleaseCapture();
