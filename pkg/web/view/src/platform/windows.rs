@@ -14,7 +14,9 @@ use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::Com::*;
 use windows::Win32::System::LibraryLoader::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
-use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE};
+use windows::Win32::UI::Controls::MARGINS;
+use windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
+use windows::Win32::Graphics::Dwm::{DwmExtendFrameIntoClientArea, DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE};
 use windows::Win32::UI::Shell::{
     FileOpenDialog, FileSaveDialog, IFileOpenDialog, IFileSaveDialog, SIGDN_FILESYSPATH, SHCreateMemStream
 };
@@ -81,6 +83,10 @@ enum GuiTask {
         default_name: Option<String>,
         sender: std::sync::mpsc::Sender<Result<Option<String>>>,
     },
+    StartDrag,
+    Minimize,
+    ToggleMaximize,
+    Close,
 }
 
 impl WindowsProxyInner {
@@ -296,6 +302,22 @@ impl WebViewProxy {
             rx.recv()?
         }
     }
+
+    pub fn start_drag(&self) -> Result<()> {
+        self.post_gui_task(GuiTask::StartDrag)
+    }
+
+    pub fn minimize(&self) -> Result<()> {
+        self.post_gui_task(GuiTask::Minimize)
+    }
+
+    pub fn toggle_maximize(&self) -> Result<()> {
+        self.post_gui_task(GuiTask::ToggleMaximize)
+    }
+
+    pub fn close(&self) -> Result<()> {
+        self.post_gui_task(GuiTask::Close)
+    }
 }
 
 extern "system" fn window_proc(
@@ -309,6 +331,27 @@ extern "system" fn window_proc(
             WM_DESTROY => {
                 PostQuitMessage(0);
                 LRESULT(0)
+            }
+            WM_NCCALCSIZE => {
+                let prop = to_wstring("WEBVIEW_NO_TITLEBAR");
+                if wparam.0 != 0 && !GetPropW(hwnd, PCWSTR::from_raw(prop.as_ptr())).0.is_null() {
+                    let params = &mut *(lparam.0 as *mut NCCALCSIZE_PARAMS);
+                    let pad = GetSystemMetrics(SM_CXPADDEDBORDER);
+                    let frame_x = GetSystemMetrics(SM_CXSIZEFRAME) + pad;
+                    let frame_y = GetSystemMetrics(SM_CYSIZEFRAME) + pad;
+                    if IsZoomed(hwnd).as_bool() {
+                        params.rgrc[0].left += frame_x;
+                        params.rgrc[0].top += frame_y;
+                        params.rgrc[0].right -= frame_x;
+                        params.rgrc[0].bottom -= frame_y;
+                    } else {
+                        params.rgrc[0].left += frame_x;
+                        params.rgrc[0].right -= frame_x;
+                        params.rgrc[0].bottom -= frame_y;
+                    }
+                    return LRESULT(0);
+                }
+                DefWindowProcW(hwnd, msg, wparam, lparam)
             }
             WM_SIZE => {
                 let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut ICoreWebView2Controller;
@@ -338,6 +381,23 @@ extern "system" fn window_proc(
                         }
                         GuiTask::SaveFileDialog { title, default_name, sender } => {
                             let _ = sender.send(inner.run_save_file_dialog(&title, default_name.as_deref()));
+                        }
+                        GuiTask::StartDrag => {
+                            let _ = ReleaseCapture();
+                            let _ = SendMessageW(hwnd, WM_NCLBUTTONDOWN, WPARAM(HTCAPTION as usize), LPARAM(0));
+                        }
+                        GuiTask::Minimize => {
+                            let _ = ShowWindow(hwnd, SW_MINIMIZE);
+                        }
+                        GuiTask::ToggleMaximize => {
+                            if IsZoomed(hwnd).as_bool() {
+                                let _ = ShowWindow(hwnd, SW_RESTORE);
+                            } else {
+                                let _ = ShowWindow(hwnd, SW_MAXIMIZE);
+                            }
+                        }
+                        GuiTask::Close => {
+                            let _ = PostMessageW(hwnd, WM_CLOSE, WPARAM(0), LPARAM(0));
                         }
                     }
                 }
@@ -641,6 +701,27 @@ pub fn run(mut builder: WebViewBuilder) -> Result<()> {
                     std::mem::size_of_val(&value) as u32
                 );
             }
+        }
+
+        if !builder.titlebar {
+            let prop = to_wstring("WEBVIEW_NO_TITLEBAR");
+            let _ = SetPropW(hwnd, PCWSTR::from_raw(prop.as_ptr()), HANDLE(1 as *mut _));
+            let margins = MARGINS {
+                cxLeftWidth: 0,
+                cxRightWidth: 0,
+                cyTopHeight: 1,
+                cyBottomHeight: 0,
+            };
+            let _ = DwmExtendFrameIntoClientArea(hwnd, &margins);
+            let _ = SetWindowPos(
+                hwnd,
+                None,
+                0,
+                0,
+                0,
+                0,
+                SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER,
+            );
         }
 
         let _ = ShowWindow(hwnd, show_mode);

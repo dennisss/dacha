@@ -18,6 +18,7 @@ use image::format::qoi::QOIDecoder;
 use crate::protocol::*;
 use crate::config::*;
 use crate::http_server::*;
+use crate::ui_message_handler::*;
 
 #[derive(Args)]
 pub struct MocapAppArgs {
@@ -78,7 +79,9 @@ impl MocapApp {
             .load_url(&format!("http://127.0.0.1:{}", http_port))
             .with_icon(Self::load_icon().await?)
             .with_prefer_dark_theme(true)
-            .with_user_data_dir(data_dir.join("webview").to_str().unwrap());
+            .with_user_data_dir(data_dir.join("webview").to_str().unwrap())
+            .on_message(handle_ui_message)
+            .with_titlebar(false);
 
         if args.enable_devtools {
             builder = builder

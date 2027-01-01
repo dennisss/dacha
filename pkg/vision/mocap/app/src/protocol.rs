@@ -1,5 +1,5 @@
-// This file contains the protocol definitions/utilities used for the 'post_message' style
-// JSON IPC between the web UI and the Rust code.
+// This file contains the protocol definitions/utilities used for the RPC server
+// which sends these text JSON messages via a WebSocket.
 
 use common::errors::*;
 

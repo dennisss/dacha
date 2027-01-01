@@ -34,6 +34,7 @@ unsafe impl Sync for SendTask {}
 
 pub(crate) struct MacosProxyInner {
     pub(crate) web_view: AtomicPtr<c_void>,
+    pub(crate) window: AtomicPtr<c_void>,
     pub(crate) requests: Mutex<HashMap<String, SendTask, FastHasherBuilder>>,
     pub(crate) request_counter: AtomicUsize,
     pub(crate) handler: Mutex<Option<RequestHandler>>,
@@ -135,6 +136,55 @@ impl WebViewProxy {
             }
             Ok(None)
         }
+    }
+
+    pub fn start_drag(&self) -> Result<()> {
+        let ptr = self.inner.window.load(Ordering::SeqCst);
+        if !ptr.is_null() {
+            unsafe {
+                let mtm = MainThreadMarker::new_unchecked();
+                let app = NSApplication::sharedApplication(mtm);
+                let event: *mut objc2::runtime::AnyObject = msg_send![&app, currentEvent];
+                if !event.is_null() {
+                    let window = &*(ptr as *const NSWindow);
+                    let _: () = msg_send![window, performWindowDragWithEvent: event];
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub fn minimize(&self) -> Result<()> {
+        let ptr = self.inner.window.load(Ordering::SeqCst);
+        if !ptr.is_null() {
+            unsafe {
+                let window = &*(ptr as *const NSWindow);
+                let _: () = msg_send![window, miniaturize: std::ptr::null::<objc2::runtime::AnyObject>()];
+            }
+        }
+        Ok(())
+    }
+
+    pub fn toggle_maximize(&self) -> Result<()> {
+        let ptr = self.inner.window.load(Ordering::SeqCst);
+        if !ptr.is_null() {
+            unsafe {
+                let window = &*(ptr as *const NSWindow);
+                window.zoom(None);
+            }
+        }
+        Ok(())
+    }
+
+    pub fn close(&self) -> Result<()> {
+        let ptr = self.inner.window.load(Ordering::SeqCst);
+        if !ptr.is_null() {
+            unsafe {
+                let window = &*(ptr as *const NSWindow);
+                let _: () = msg_send![window, close];
+            }
+        }
+        Ok(())
     }
 }
 
@@ -245,6 +295,7 @@ pub fn run(mut builder: WebViewBuilder) -> Result<()> {
     let _on_msg = builder.on_message.take();
     let inner = Arc::new(MacosProxyInner {
         web_view: AtomicPtr::new(std::ptr::null_mut()),
+        window: AtomicPtr::new(std::ptr::null_mut()),
         requests: Default::default(),
         request_counter: AtomicUsize::new(0),
         handler: Mutex::new(builder.on_request.take()),
@@ -305,10 +356,13 @@ pub fn run(mut builder: WebViewBuilder) -> Result<()> {
             }
         }
 
-        let style_mask = NSWindowStyleMask::Titled
+        let mut style_mask = NSWindowStyleMask::Titled
             | NSWindowStyleMask::Closable
             | NSWindowStyleMask::Resizable
             | NSWindowStyleMask::Miniaturizable;
+        if !builder.titlebar {
+            style_mask |= NSWindowStyleMask::FullSizeContentView;
+        }
 
         let window_alloc: objc2::rc::Allocated<NSWindow> = msg_send_id![NSWindow::class(), alloc];
         let window = NSWindow::initWithContentRect_styleMask_backing_defer(
@@ -318,6 +372,20 @@ pub fn run(mut builder: WebViewBuilder) -> Result<()> {
             NSBackingStoreType::Buffered,
             false,
         );
+
+        inner.window.store(objc2::rc::Retained::as_ptr(&window) as *mut c_void, Ordering::SeqCst);
+
+        if !builder.titlebar {
+            let _: () = msg_send![&window, setTitlebarAppearsTransparent: true];
+            let _: () = msg_send![&window, setTitleVisibility: 1isize]; // NSWindowTitleHidden
+            for btn_type in 0isize..=2isize {
+                // 0 = Close, 1 = Miniaturize, 2 = Zoom
+                let btn: *mut objc2::runtime::AnyObject = msg_send![&window, standardWindowButton: btn_type];
+                if !btn.is_null() {
+                    let _: () = msg_send![btn, setHidden: true];
+                }
+            }
+        }
 
         let title_ns = NSString::from_str(&builder.title);
         window.setTitle(&title_ns);

@@ -8,6 +8,11 @@ export interface NavbarProps {
     togglerActive?: boolean;
     fullWidth?: boolean;
     dark?: boolean;
+    onMouseDown?: any;
+    onDoubleClick?: any;
+    onMouseMove?: any;
+    onMouseUp?: any;
+    onClose?: any;
 }
 
 export interface NavbarLinkOptions {
@@ -38,7 +43,14 @@ export class NavbarBase extends React.Component<NavbarProps> {
         }));
 
         return (
-            <nav className={"navbar navbar-expand-lg navbar-dark" + (this.props.dark ? '' : ' bg-dark')} style={{ backgroundColor: (this.props.dark ? '#000' : null) }}>
+            <nav
+                className={"navbar navbar-expand-lg navbar-dark" + (this.props.dark ? '' : ' bg-dark')}
+                style={{ backgroundColor: (this.props.dark ? '#000' : null) }}
+                onMouseDown={this.props.onMouseDown}
+                onMouseMove={this.props.onMouseMove}
+                onMouseUp={this.props.onMouseUp}
+                onDoubleClick={this.props.onDoubleClick}
+            >
                 <div className={this.props.fullWidth ? "container-fluid" : "container"}>
                     <a className="navbar-brand" href="/"
                         onClick={(e) => {
@@ -54,15 +66,24 @@ export class NavbarBase extends React.Component<NavbarProps> {
                             {links}
                         </ul>
                     </div>
-                    {this.props.togglerClick ? (
-                        // NOTE: We don't use this for the standard purpose and we are abusing it as an additional UI control.
-                        <button className="navbar-toggler" type="button"
-                            onClick={this.props.togglerClick}
-                            style={{ display: "block", backgroundColor: (this.props.togglerActive ? '#000' : null) }}
-                        >
-                            <span className="navbar-toggler-icon"></span>
-                        </button>
-                    ) : null}
+                    <div>
+                        {this.props.togglerClick ? (
+                            // NOTE: We don't use this for the standard purpose and we are abusing it as an additional UI control.
+                            <button className="navbar-toggler" type="button"
+                                onClick={this.props.togglerClick}
+                                style={{ display: "inline-block", verticalAlign: 'top', backgroundColor: (this.props.togglerActive ? '#000' : null) }}
+                            >
+                                <span className="navbar-toggler-icon"></span>
+                            </button>
+                        ) : null}
+
+                        {this.props.onClose ? (
+                            <button type="button" className="btn-close btn-close-white" style={{ padding: '12px 16px', marginLeft: 10 }} aria-label="Close"
+                                onClick={this.props.onClose}
+                            ></button>
+                        ) : null}
+
+                    </div>
                 </div>
             </nav>
         );

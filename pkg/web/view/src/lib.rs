@@ -57,6 +57,26 @@ impl WebViewHandle {
     pub fn save_file_dialog(&self, title: &str, default_name: Option<&str>) -> Result<Option<String>> {
         self.proxy.save_file_dialog(title, default_name)
     }
+
+    /// Initiate a native OS window drag operation (typically called on `mousedown` on a custom HTML titlebar).
+    pub fn start_drag(&self) -> Result<()> {
+        self.proxy.start_drag()
+    }
+
+    /// Minimize the native window.
+    pub fn minimize(&self) -> Result<()> {
+        self.proxy.minimize()
+    }
+
+    /// Toggle the native window between maximized and restored states.
+    pub fn toggle_maximize(&self) -> Result<()> {
+        self.proxy.toggle_maximize()
+    }
+
+    /// Close the native window.
+    pub fn close(&self) -> Result<()> {
+        self.proxy.close()
+    }
 }
 
 #[derive(Clone)]
@@ -90,6 +110,7 @@ pub struct WebViewBuilder {
     pub devtools_auto_open: bool,
     pub prefer_dark_theme: bool,
     pub maximized: bool,
+    pub titlebar: bool,
     pub user_data_dir: Option<String>,
     pub icon: Option<Icon>,
     pub cookies: Vec<Cookie>,
@@ -113,6 +134,7 @@ impl WebViewBuilder {
             devtools_auto_open: false,
             prefer_dark_theme: false,
             maximized: false,
+            titlebar: true,
             user_data_dir: None,
             icon: None,
             cookies: Vec::new(),
@@ -211,6 +233,13 @@ impl WebViewBuilder {
     /// Defaults the window to launch in full screen (maximized)
     pub fn with_maximized(mut self, maximized: bool) -> Self {
         self.maximized = maximized;
+        self
+    }
+
+    /// Enable or disable the native window titlebar (default is true).
+    /// When disabled, use `WebViewHandle::{start_drag, minimize, toggle_maximize, close}` to drive window chrome from HTML.
+    pub fn with_titlebar(mut self, enabled: bool) -> Self {
+        self.titlebar = enabled;
         self
     }
 

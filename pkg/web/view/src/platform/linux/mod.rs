@@ -102,6 +102,63 @@ impl LinuxProxyInner {
             result
         }
     }
+
+    fn run_start_drag(&self) {
+        let window = self.window.load(Ordering::SeqCst);
+        if window.is_null() {
+            return;
+        }
+        unsafe {
+            let display = gtk_widget_get_display(window);
+            if display.is_null() {
+                return;
+            }
+            let seat = gdk_display_get_default_seat(display);
+            if seat.is_null() {
+                return;
+            }
+            let pointer = gdk_seat_get_pointer(seat);
+            if pointer.is_null() {
+                return;
+            }
+            let mut root_x: c_int = 0;
+            let mut root_y: c_int = 0;
+            gdk_device_get_position(pointer, ptr::null_mut(), &mut root_x, &mut root_y);
+            let timestamp = gtk_get_current_event_time();
+            gtk_window_begin_move_drag(window, 1, root_x, root_y, timestamp);
+        }
+    }
+
+    fn run_minimize(&self) {
+        let window = self.window.load(Ordering::SeqCst);
+        if !window.is_null() {
+            unsafe {
+                gtk_window_iconify(window);
+            }
+        }
+    }
+
+    fn run_toggle_maximize(&self) {
+        let window = self.window.load(Ordering::SeqCst);
+        if !window.is_null() {
+            unsafe {
+                if gtk_window_is_maximized(window) != 0 {
+                    gtk_window_unmaximize(window);
+                } else {
+                    gtk_window_maximize(window);
+                }
+            }
+        }
+    }
+
+    fn run_close(&self) {
+        let window = self.window.load(Ordering::SeqCst);
+        if !window.is_null() {
+            unsafe {
+                gtk_window_close(window);
+            }
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -160,6 +217,10 @@ enum GuiTask {
         default_name: Option<String>,
         sender: std::sync::mpsc::Sender<Result<Option<String>>>,
     },
+    StartDrag,
+    Minimize,
+    ToggleMaximize,
+    Close,
 }
 
 extern "C" fn idle_task_cb(data: *mut c_void) -> c_int {
@@ -213,6 +274,18 @@ extern "C" fn idle_task_cb(data: *mut c_void) -> c_int {
             }
             GuiTask::SaveFileDialog { title, default_name, sender } => {
                 let _ = sender.send(inner.run_save_file_dialog(&title, default_name.as_deref()));
+            }
+            GuiTask::StartDrag => {
+                inner.run_start_drag();
+            }
+            GuiTask::Minimize => {
+                inner.run_minimize();
+            }
+            GuiTask::ToggleMaximize => {
+                inner.run_toggle_maximize();
+            }
+            GuiTask::Close => {
+                inner.run_close();
             }
         }
         0 // G_SOURCE_REMOVE (execute once)
@@ -286,6 +359,42 @@ impl WebViewProxy {
                 g_idle_add(idle_task_cb, Box::into_raw(task) as *mut c_void);
             }
             rx.recv()?
+        }
+    }
+
+    pub fn start_drag(&self) -> Result<()> {
+        if std::thread::current().id() == self.inner.main_thread {
+            self.inner.run_start_drag();
+            Ok(())
+        } else {
+            self.post_gui_task(GuiTask::StartDrag)
+        }
+    }
+
+    pub fn minimize(&self) -> Result<()> {
+        if std::thread::current().id() == self.inner.main_thread {
+            self.inner.run_minimize();
+            Ok(())
+        } else {
+            self.post_gui_task(GuiTask::Minimize)
+        }
+    }
+
+    pub fn toggle_maximize(&self) -> Result<()> {
+        if std::thread::current().id() == self.inner.main_thread {
+            self.inner.run_toggle_maximize();
+            Ok(())
+        } else {
+            self.post_gui_task(GuiTask::ToggleMaximize)
+        }
+    }
+
+    pub fn close(&self) -> Result<()> {
+        if std::thread::current().id() == self.inner.main_thread {
+            self.inner.run_close();
+            Ok(())
+        } else {
+            self.post_gui_task(GuiTask::Close)
         }
     }
 }
@@ -411,6 +520,10 @@ pub fn run(mut builder: WebViewBuilder) -> Result<()> {
         
         gtk_window_set_title(window, title_cstr.as_ptr());
         gtk_window_set_default_size(window, builder.width as c_int, builder.height as c_int);
+
+        if !builder.titlebar {
+            gtk_window_set_decorated(window, 0);
+        }
 
         if builder.prefer_dark_theme {
             let gtk_settings = gtk_settings_get_default();

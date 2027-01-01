@@ -12,3 +12,4 @@ mod protocol;
 mod config;
 mod http_server;
 mod rpc_server;
+mod ui_message_handler;

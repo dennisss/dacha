@@ -28,6 +28,17 @@ pub struct GtkWebkitVtable {
     pub gtk_window_set_default_size: extern "C" fn(*mut c_void, c_int, c_int),
     pub gtk_window_resize: extern "C" fn(*mut c_void, c_int, c_int),
     pub gtk_window_maximize: extern "C" fn(*mut c_void),
+    pub gtk_window_unmaximize: extern "C" fn(*mut c_void),
+    pub gtk_window_is_maximized: extern "C" fn(*mut c_void) -> c_int,
+    pub gtk_window_iconify: extern "C" fn(*mut c_void),
+    pub gtk_window_close: extern "C" fn(*mut c_void),
+    pub gtk_window_set_decorated: extern "C" fn(*mut c_void, c_int),
+    pub gtk_window_begin_move_drag: extern "C" fn(*mut c_void, c_int, c_int, c_int, u32),
+    pub gtk_widget_get_display: extern "C" fn(*mut c_void) -> *mut c_void,
+    pub gdk_display_get_default_seat: extern "C" fn(*mut c_void) -> *mut c_void,
+    pub gdk_seat_get_pointer: extern "C" fn(*mut c_void) -> *mut c_void,
+    pub gdk_device_get_position: extern "C" fn(*mut c_void, *mut *mut c_void, *mut c_int, *mut c_int),
+    pub gtk_get_current_event_time: extern "C" fn() -> u32,
     pub gtk_container_add: extern "C" fn(*mut c_void, *mut c_void),
     pub gtk_widget_show_all: extern "C" fn(*mut c_void),
     pub gtk_settings_get_default: extern "C" fn() -> *mut c_void,
@@ -171,6 +182,17 @@ impl GtkWebkitVtable {
             gtk_window_set_default_size: load_sym!(b"gtk_window_set_default_size\0"),
             gtk_window_resize: load_sym!(b"gtk_window_resize\0"),
             gtk_window_maximize: load_sym!(b"gtk_window_maximize\0"),
+            gtk_window_unmaximize: load_sym!(b"gtk_window_unmaximize\0"),
+            gtk_window_is_maximized: load_sym!(b"gtk_window_is_maximized\0"),
+            gtk_window_iconify: load_sym!(b"gtk_window_iconify\0"),
+            gtk_window_close: load_sym!(b"gtk_window_close\0"),
+            gtk_window_set_decorated: load_sym!(b"gtk_window_set_decorated\0"),
+            gtk_window_begin_move_drag: load_sym!(b"gtk_window_begin_move_drag\0"),
+            gtk_widget_get_display: load_sym!(b"gtk_widget_get_display\0"),
+            gdk_display_get_default_seat: load_sym!(b"gdk_display_get_default_seat\0"),
+            gdk_seat_get_pointer: load_sym!(b"gdk_seat_get_pointer\0"),
+            gdk_device_get_position: load_sym!(b"gdk_device_get_position\0"),
+            gtk_get_current_event_time: load_sym!(b"gtk_get_current_event_time\0"),
             gtk_container_add: load_sym!(b"gtk_container_add\0"),
             gtk_widget_show_all: load_sym!(b"gtk_widget_show_all\0"),
             gtk_settings_get_default: load_sym!(b"gtk_settings_get_default\0"),
@@ -272,6 +294,28 @@ pub unsafe fn gtk_window_set_default_size(window: *mut c_void, width: c_int, hei
 pub unsafe fn gtk_window_resize(window: *mut c_void, width: c_int, height: c_int) { (get_vtable().gtk_window_resize)(window, width, height) }
 #[inline(always)]
 pub unsafe fn gtk_window_maximize(window: *mut c_void) { (get_vtable().gtk_window_maximize)(window) }
+#[inline(always)]
+pub unsafe fn gtk_window_unmaximize(window: *mut c_void) { (get_vtable().gtk_window_unmaximize)(window) }
+#[inline(always)]
+pub unsafe fn gtk_window_is_maximized(window: *mut c_void) -> c_int { (get_vtable().gtk_window_is_maximized)(window) }
+#[inline(always)]
+pub unsafe fn gtk_window_iconify(window: *mut c_void) { (get_vtable().gtk_window_iconify)(window) }
+#[inline(always)]
+pub unsafe fn gtk_window_close(window: *mut c_void) { (get_vtable().gtk_window_close)(window) }
+#[inline(always)]
+pub unsafe fn gtk_window_set_decorated(window: *mut c_void, setting: c_int) { (get_vtable().gtk_window_set_decorated)(window, setting) }
+#[inline(always)]
+pub unsafe fn gtk_window_begin_move_drag(window: *mut c_void, button: c_int, root_x: c_int, root_y: c_int, timestamp: u32) { (get_vtable().gtk_window_begin_move_drag)(window, button, root_x, root_y, timestamp) }
+#[inline(always)]
+pub unsafe fn gtk_widget_get_display(widget: *mut c_void) -> *mut c_void { (get_vtable().gtk_widget_get_display)(widget) }
+#[inline(always)]
+pub unsafe fn gdk_display_get_default_seat(display: *mut c_void) -> *mut c_void { (get_vtable().gdk_display_get_default_seat)(display) }
+#[inline(always)]
+pub unsafe fn gdk_seat_get_pointer(seat: *mut c_void) -> *mut c_void { (get_vtable().gdk_seat_get_pointer)(seat) }
+#[inline(always)]
+pub unsafe fn gdk_device_get_position(device: *mut c_void, screen: *mut *mut c_void, x: *mut c_int, y: *mut c_int) { (get_vtable().gdk_device_get_position)(device, screen, x, y) }
+#[inline(always)]
+pub unsafe fn gtk_get_current_event_time() -> u32 { (get_vtable().gtk_get_current_event_time)() }
 #[inline(always)]
 pub unsafe fn gtk_container_add(container: *mut c_void, widget: *mut c_void) { (get_vtable().gtk_container_add)(container, widget) }
 #[inline(always)]
