@@ -7,7 +7,7 @@ use math::matrix::{VectorXd, MatrixXd, Vector3d, Matrix3d, Vector2d, vec2d, vec3
 use math::matrix::axis_angle::*;
 use math::matrix::cwise_binary_ops::CwiseMulAssign;
 
-const MIN_IMPROVEMENT_PERCENTAGE: f64 = 0.0001;  // 0.01%
+pub(crate) const MIN_IMPROVEMENT_PERCENTAGE: f64 = 0.0001;  // 0.01%
 
 const MAX_ITERATIONS: usize = 10_000;
 
@@ -15,7 +15,7 @@ const MAX_ITERATIONS: usize = 10_000;
 /// jacobian. Each residual only depends on a few parameter blocks, so J^T J
 /// can be summed up directly from the small per residual block gradients. Only
 /// the non-zero blocks of J^T J are stored.
-const BLOCK_SPARSE_MIN_PARAMS: usize = 200;
+pub(crate) const BLOCK_SPARSE_MIN_PARAMS: usize = 200;
 
 
 pub trait ResidualBlockFunction {
@@ -90,7 +90,7 @@ impl<'a, 'b> NonLinearProblemSolution<'a, 'b> {
 /// Levenberg-Marquardt non-linear least squares solver
 pub struct NonLinearSolver<'a> {
     /// Initial values of all the parameters.
-    initial_params: Vec<f64>,
+    pub(crate) initial_params: Vec<f64>,
 
     param_blocks: Vec<ParameterBlockSpec<'a>>,
 
@@ -99,13 +99,13 @@ pub struct NonLinearSolver<'a> {
     residual_blocks: Vec<ResidualBlockSpec<'a>>,
 
     /// Once the error goes below this threshold, we will just stop.
-    min_error: f64,
+    pub(crate) min_error: f64,
 
-    gradient_descent: bool,
+    pub(crate) gradient_descent: bool,
 
-    logging_enabled: bool,
+    pub(crate) logging_enabled: bool,
 
-    max_iters: usize,
+    pub(crate) max_iters: usize,
 }
 
 struct ParameterBlockSpec<'a> {
@@ -214,6 +214,28 @@ impl<'a> NonLinearSolver<'a> {
 
     pub fn set_max_iterations(&mut self, n: usize) {
         self.max_iters = n;
+    }
+
+    /// Initial values of a parameter block.
+    pub(crate) fn param_block_values(&self, i: usize) -> &[f64] {
+        let spec = &self.param_blocks[i];
+        &self.initial_params[spec.offset..(spec.offset + spec.len)]
+    }
+
+    pub(crate) fn param_block_offset(&self, i: usize) -> usize {
+        self.param_blocks[i].offset
+    }
+
+    pub(crate) fn is_param_block_frozen(&self, i: usize) -> bool {
+        self.param_blocks[i].frozen
+    }
+
+    /// Wraps a solution which was calculated by some other solver.
+    pub(crate) fn external_solution<'b>(
+        &'b self, params: Vec<f64>, error_sum: f64
+    ) -> NonLinearProblemSolution<'b, 'a> {
+        assert_eq!(params.len(), self.initial_params.len());
+        NonLinearProblemSolution { solver: self, params, error_sum }
     }
 
     #[inline(never)]

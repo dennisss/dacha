@@ -1,6 +1,7 @@
 use math::matrix::{VectorXd, MatrixXd, Vector3d, Matrix3d, Vector2d, vec2d, vec3d};
 use math::matrix::axis_angle::*;
 
+use crate::bundle_fast::*;
 use crate::camera::*;
 use crate::solver::*;
 use crate::extrinsics::*;
@@ -13,7 +14,7 @@ pub struct BundleAdjustmentSolver {
     objects: Vec<Object>,
     shared_points: Vec<SharedPoint>,
 
-    // These are just used for computing RMS error at the end.
+    // Used by the fast solver and for computing the RMS error at the end.
     object_points: Vec<ObjectPoint>
 }
 
@@ -250,8 +251,128 @@ impl BundleAdjustmentSolver {
     pub fn solve<'b>(&'b self) -> BundleAdjustmentSolution<'b> {
         BundleAdjustmentSolution {
             solver: self,
-            solution: self.solver.solve()
+            solution: self.solve_fast().unwrap_or_else(|| self.solver.solve())
         }
+    }
+
+    /// Returns none if the fast solver isn't usable (or not worth it) for this problem.
+    fn solve_fast<'b>(&'b self) -> Option<NonLinearProblemSolution<'b, 'static>> {
+        if self.solver.initial_params.len() < BLOCK_SPARSE_MIN_PARAMS || self.solver.gradient_descent {
+            return None;
+        }
+
+        let start = std::time::Instant::now();
+        let problem = self.fast_problem()?;
+        let solution = problem.solve();
+        if self.solver.logging_enabled {
+            println!("=> fast solver: {} iterations, error {}, {:?}",
+                solution.iterations, solution.error_sum, start.elapsed());
+        }
+
+        // Copy the results back into the parameter order of the generic solver, so
+        // that the rest of the code doesn't notice which solver was used.
+        let mut params = self.solver.initial_params.clone();
+        for (camera, block) in self.cameras.iter().zip(&solution.blocks) {
+            for (param, i) in [(camera.r_param, 0), (camera.t_param, 3), (camera.i_param, 6)] {
+                let offset = self.solver.param_block_offset(param);
+                let len = self.solver.param_block_values(param).len();
+                params[offset..(offset + len)].copy_from_slice(&block[i..(i + len)]);
+            }
+        }
+        let shared_values = solution.blocks[self.cameras.len()..].concat();
+        for (i, point) in self.shared_points.iter().enumerate() {
+            for j in 0..3 {
+                params[self.solver.param_block_offset(point.params[j])] = shared_values[3 * i + j];
+            }
+        }
+        for (object, pose) in self.objects.iter().zip(&solution.objects) {
+            for (param, i) in [(object.r_param, 0), (object.t_param, 3)] {
+                let offset = self.solver.param_block_offset(param);
+                params[offset..(offset + 3)].copy_from_slice(&pose[i..(i + 3)]);
+            }
+        }
+
+        Some(self.solver.external_solution(params, solution.error_sum))
+    }
+
+    /// Converts the parameters and points of the generic solver into the format of
+    /// the fast solver.
+    fn fast_problem(&self) -> Option<FastProblem> {
+        let num_shared_views = self.object_points.iter()
+            .filter(|p| matches!(p.point, ObjectPointSource::Shared(_))).count();
+        let has_shared_points = num_shared_views > 0;
+        // The fast solver only supports points which are all fixed (known wand) or
+        // all shared (wand is also being measured).
+        if has_shared_points && num_shared_views != self.object_points.len() {
+            return None;
+        }
+
+        // One block per camera: Rotation (3), translation (3) and intrinsics (6).
+        // Frozen values are still needed for projecting points, but never change.
+        let mut blocks = vec![];
+        let mut free = vec![];
+        for camera in &self.cameras {
+            let mut block = [0.0; 12];
+            let mut block_free = [false; 12];
+            for (param, i) in [(camera.r_param, 0), (camera.t_param, 3), (camera.i_param, 6)] {
+                let values = self.solver.param_block_values(param);
+                block[i..(i + values.len())].copy_from_slice(values);
+                block_free[i..(i + values.len())].fill(!self.solver.is_param_block_frozen(param));
+            }
+            blocks.push(block);
+            free.push(block_free);
+        }
+        // The positions of up to 4 wand markers (x, y, z) also fit into one block.
+        for points in self.shared_points.chunks(4) {
+            let mut block = [0.0; 12];
+            let mut block_free = [false; 12];
+            for (i, param) in points.iter().flat_map(|p| p.params).enumerate() {
+                block[i] = self.solver.param_block_values(param)[0];
+                block_free[i] = !self.solver.is_param_block_frozen(param);
+            }
+            blocks.push(block);
+            free.push(block_free);
+        }
+
+        // One pose per wand position: Rotation (3) and translation (3).
+        let mut objects = vec![];
+        for object in &self.objects {
+            let mut pose = [0.0; 6];
+            pose[0..3].copy_from_slice(self.solver.param_block_values(object.r_param));
+            pose[3..6].copy_from_slice(self.solver.param_block_values(object.t_param));
+            objects.push(pose);
+        }
+
+        // Group all points which were seen by the same camera at the same wand
+        // position into one view. After sorting, they are next to each other.
+        let mut order = self.object_points.iter().collect::<Vec<_>>();
+        order.sort_by_key(|p| (p.object_idx, p.camera_idx));
+
+        let mut views: Vec<FastView> = vec![];
+        for p in order {
+            if !views.last().is_some_and(|v| v.object_idx == p.object_idx && v.camera_idx == p.camera_idx) {
+                views.push(FastView { object_idx: p.object_idx, camera_idx: p.camera_idx, points: vec![] });
+            }
+
+            let (point_3d, shared_point_idx) = match &p.point {
+                ObjectPointSource::Fixed(v) => ([v[0], v[1], v[2]], 0),
+                ObjectPointSource::Shared(i) => ([0.0; 3], *i),
+            };
+            views.last_mut().unwrap().points.push(FastPoint {
+                point_3d, shared_point_idx, point_2d: [p.point_2d[0], p.point_2d[1]]
+            });
+        }
+
+        Some(FastProblem {
+            blocks,
+            free,
+            num_cameras: self.cameras.len(),
+            has_shared_points,
+            objects,
+            views,
+            min_error: self.solver.min_error,
+            max_iters: self.solver.max_iters,
+        })
     }
 
 }
@@ -435,6 +556,96 @@ impl ResidualBlockFunction for ObjectPointReprojectionResidual {
             let mut grad = (error1 - error2) / (-2.0 * step);
             gradient[i] = grad[0];
             gradient[params.len() + i] = grad[1];
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Many poses of a wand seen by 4 cameras. Has some noise and a bad initial guess.
+    fn example_problem(shared_points: bool, frozen_intrinsics: bool) -> BundleAdjustmentSolver {
+        let mut seed = 1u32;
+        let mut noise = move |scale: f64| {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            (((seed >> 8) as f64) / ((1 << 24) as f64) - 0.5) * scale
+        };
+
+        let mut intrinsics = CameraIntrinsicsModel::from_nominal_params(1920, 1080, 6.0, 0.003);
+        intrinsics.k1 = -0.1;
+        intrinsics.k2 = 0.05;
+
+        let points = [vec3d(-0.2, 0., 0.), vec3d(0., 0., 0.), vec3d(0.3, 0., 0.), vec3d(0., -0.25, 0.)];
+
+        let mut solver = BundleAdjustmentSolver::new();
+        let mut cameras = vec![];
+        for i in 0..4 {
+            let rotation = vec3d(0.05 * (i as f64), 0.3 * (i as f64) - 0.4, 0.1);
+            let translation = vec3d(0.2 * (i as f64), -0.1 * (i as f64), 3.0);
+            cameras.push(CameraExtrinsics { rotation: rotation.clone(), translation: translation.clone() });
+
+            let error = if i == 0 { 0.0 } else { 0.02 };
+            let idx = solver.add_camera(
+                &intrinsics,
+                &(rotation + vec3d(noise(error), noise(error), noise(error))),
+                &(translation + vec3d(noise(error), noise(error), noise(error))),
+                i == 0
+            );
+            if frozen_intrinsics {
+                solver.freeze_camera_intrinsics(idx);
+            }
+        }
+
+        if shared_points {
+            for (p, free) in points.iter().zip([
+                [false, false, false], [false, false, false], [true, true, true], [true, true, false]
+            ]) {
+                solver.add_shared_object_point(p, free);
+            }
+        }
+
+        for i in 0..60 {
+            let pose = CameraExtrinsics {
+                rotation: vec3d(noise(2.0), noise(2.0), noise(2.0)),
+                translation: vec3d(noise(1.5), noise(1.0), noise(1.0)),
+            };
+            let object_idx = solver.add_object(
+                &(pose.rotation.clone() + vec3d(noise(0.05), noise(0.05), noise(0.05))),
+                &(pose.translation.clone() + vec3d(noise(0.05), noise(0.05), noise(0.05)))
+            );
+
+            for (camera_idx, camera) in cameras.iter().enumerate() {
+                if (i + camera_idx) % 4 == 0 {
+                    continue;
+                }
+                for (j, p) in points.iter().enumerate() {
+                    let pixel = intrinsics.project_point(&camera.transform(&pose.transform(p)))
+                        + vec2d(noise(0.2), noise(0.2));
+                    if shared_points {
+                        solver.add_shared_object_point_view(object_idx, camera_idx, &pixel, j);
+                    } else {
+                        solver.add_object_point_view(object_idx, camera_idx, &pixel, p);
+                    }
+                }
+            }
+        }
+
+        solver
+    }
+
+    #[test]
+    fn fast_solver_matches_generic_solver() {
+        for (shared_points, frozen_intrinsics) in [(false, false), (false, true), (true, false), (true, true)] {
+            let solver = example_problem(shared_points, frozen_intrinsics);
+            let expected = solver.solver.solve();
+            let actual = solver.solve_fast().unwrap();
+
+            assert!(expected.error_sum < 20.0);
+            assert!((actual.error_sum - expected.error_sum).abs() < 1e-7 * expected.error_sum);
+            for (a, b) in actual.params.iter().zip(&expected.params) {
+                assert!((a - b).abs() < 1e-5 * b.abs().max(1.0), "{} vs {}", a, b);
+            }
         }
     }
 }

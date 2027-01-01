@@ -9,6 +9,7 @@ mod dlt;
 pub mod solver;
 pub mod connected_components;
 mod bundle;
+mod bundle_fast;
 mod checkerboard;
 mod homography;
 mod calibration;
