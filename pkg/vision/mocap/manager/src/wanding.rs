@@ -52,6 +52,7 @@ struct State {
     stopping: bool,
     stats: WandingCalibrationStats,
     result: Option<Result<WandingCalibrationSolution, ()>>,
+    uncalibrated_cameras: Vec<u64>,
 
     refine_requested: bool,
     refinement: Option<Result<WandRefinement, ()>>,
@@ -107,6 +108,9 @@ impl WandingCalibrationMode {
                 Some(Ok(solution)) => {
                     let result = proto.result_mut();
                     result.set_error(solution.error);
+                    for id in &state.uncalibrated_cameras {
+                        result.add_uncalibrated_cameras(*id);
+                    }
                     result.set_refining(state.refine_requested && state.refinement.is_none());
 
                     match &state.refinement {
@@ -194,8 +198,6 @@ impl WandingCalibrationMode {
             (Some(Ok(solution)), _) => (solution.params, None),
             _ => return None
         };
-
-        // TODO: Ideally delete any data on cameras not involved in the wanding to keep the config from expanding forever.
 
         let mut patch = MocapManagerConfig::default();
 
@@ -308,8 +310,10 @@ impl WandingCalibrationMode {
 
         // TODO: Make this interruptable.
         let solution = calibrator.solve()?;
+        let uncalibrated_cameras = calibrator.uncalibrated_cameras(&solution.params);
 
         shared.state.apply(|state| {
+            state.uncalibrated_cameras = uncalibrated_cameras;
             state.result = Some(Ok(solution));
         })?;
 

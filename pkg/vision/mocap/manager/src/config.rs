@@ -237,6 +237,23 @@ impl ManagerConfigContainer {
         &self.default_camera_config
     }
 
+    /// Removes the extrinsics of all cameras except the given ones.
+    ///
+    /// Every calibration defines a new world frame, so older extrinsics can't be used with it.
+    pub fn retain_camera_extrinsics(&mut self, camera_ids: &[u64]) {
+        self.revision += 1;
+
+        for config in [&mut self.merged, &mut self.diff] {
+            for c in config.per_camera_mut() {
+                if !camera_ids.contains(&c.camera_id()) {
+                    c.clear_extrinsics();
+                }
+            }
+        }
+
+        self.extract_camera_params();
+    }
+
     fn existing_or_new_camera_entry(
         config: &mut MocapManagerConfig, camera_id: u64
     ) -> &mut MocapPerCameraConfig {
@@ -301,5 +318,27 @@ mod tests {
         assert!(!restarted.diff().has_initial_camera_config());
 
         Ok(())
+    }
+
+    #[test]
+    fn old_extrinsics_are_removed() {
+        let mut config = ManagerConfigContainer::create(&MocapManagerConfig::default()).unwrap();
+
+        let mut patch = MocapManagerConfig::default();
+        for id in 1..=2 {
+            let c = patch.new_per_camera();
+            c.set_camera_id(id as u64);
+            c.set_enabled(true);
+            c.set_extrinsics(CameraExtrinsics::default().to_proto());
+        }
+        config.merge_from(&patch).unwrap();
+
+        config.retain_camera_extrinsics(&[2]);
+
+        assert_eq!(config.camera_extrinsics().keys().cloned().collect::<Vec<_>>(), vec![2]);
+        for c in config.diff().per_camera() {
+            assert_eq!(c.has_extrinsics(), c.camera_id() == 2);
+            assert!(c.enabled());
+        }
     }
 }
