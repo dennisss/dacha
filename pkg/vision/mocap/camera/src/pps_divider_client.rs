@@ -173,15 +173,13 @@ impl PPSDividerClient {
     }
 
     // NOTE: Doesn't do 'unlocking' in the state.
+    //
+    // This always sends the config as the MCU forgets it after a reset or flash.
     async fn configure_locked(
         shared: &Shared,
         mut req: PPSDividerConfigRequest,
         writer_state: &mut WriterState
     ) -> Result<()> {
-        if req == writer_state.current_config {
-            return Ok(());
-        }
-
         let packet = Packet::Config(ConfigPayload {
             sequence: 0, // set later
             unlock: if req.unlock { 1 } else { 0 },
@@ -529,9 +527,12 @@ impl PPSDividerClient {
                         Packet::Telemetry(p) => {
                             // TODO: Need monitoring for errors.
                             
-                            // TODO: Need to check the config_sequence
-
                             lock!(state <= shared.state.lock().await?, {
+                                // The MCU restarted by itself, so it has to be set up again.
+                                if p.config_sequence == 0 {
+                                    state.setup = false;
+                                }
+
                                 if p.prediction_error.abs() < 10 {
                                     state.locked_count += 1;
                                 } else {
